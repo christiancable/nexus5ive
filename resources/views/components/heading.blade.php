@@ -1,19 +1,19 @@
 <h1 class="display-4">
     {!! Str::inlineMarkdown($heading) !!}
-    @isset($icon)
+    @if (filled($icon))
     <span style="opacity: 0.2">{{ $icon }}</span>
-    @endisset
+    @endif
 </h1>
 
-@isset($lead)
+@if (filled($lead))
     <span class="fs-6">
         {!! \App\Helpers\NxCodeHelper::nxDecode($lead) !!}
     </span>
-@endisset
+@endif
 
-@isset($introduction)
+@if (filled($introduction))
     {!! App\Helpers\NxCodeHelper::nxDecode($introduction) !!}
-@endisset
+@endif
 
 {{ $slot }}
 <hr>

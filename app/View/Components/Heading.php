@@ -13,8 +13,8 @@ class Heading extends Component
      */
     public function __construct(
         public string $heading = '',
-        public string $lead = '',
-        public string $introduction = '',
+        public ?string $lead = null,
+        public ?string $introduction = null,
         public string $icon = '',
     ) {}
 
