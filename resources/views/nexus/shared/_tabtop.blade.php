@@ -9,10 +9,10 @@
         <div class="dropdown-menu dropdown-menu-end">
 
             <a class="dropdown-item" href="{{ $viewTabLink }}" id="{{ $viewTabId }}" data-bs-toggle="tab"
-                role="tab" aria-controls="{{ $viewTabId }}">View</a>
+                role="tab" aria-controls="{{ ltrim($viewTabLink, '#') }}">View</a>
 
             <a class="dropdown-item" href="{{ $editTabLink }}" id="{{ $editTabId }}" data-bs-toggle="tab"
-                role="tab" aria-controls="{{ $editTabId }}">Edit</a>
+                role="tab" aria-controls="{{ ltrim($editTabLink, '#') }}">Edit</a>
 
         </div>
     </li>
