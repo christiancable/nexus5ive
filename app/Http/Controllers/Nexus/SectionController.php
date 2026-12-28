@@ -94,15 +94,15 @@ class SectionController extends Controller
      */
     public function update(UpdateSection $request, Section $section): RedirectResponse
     {
-        $formName = "section{$section->id}";
+        $fields = $request->fields();
         $updatedSectionDetails = [
             'id' => $section->id,
-            'intro' => $request->validated()['form'][$formName]['intro'],
-            'parent_id' => $request->validated()['form'][$formName]['parent_id'],
-            'title' => $request->validated()['form'][$formName]['title'],
-            'user_id' => $request->validated()['form'][$formName]['user_id'],
-            'weight' => $request->validated()['form'][$formName]['weight'],
-            'allow_user_topics' => (bool) ($request->validated()['form'][$formName]['allow_user_topics'] ?? false),
+            'intro' => $fields['intro'] ?? null,
+            'parent_id' => $fields['parent_id'] ?? null,
+            'title' => $fields['title'],
+            'user_id' => $fields['user_id'],
+            'weight' => $fields['weight'] ?? null,
+            'allow_user_topics' => (bool) ($fields['allow_user_topics'] ?? false),
         ];
 
         // do not set parent for home section

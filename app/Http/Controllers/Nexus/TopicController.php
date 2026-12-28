@@ -102,8 +102,7 @@ class TopicController extends Controller
      */
     public function update(UpdateTopic $request, Topic $topic): RedirectResponse
     {
-        $formName = "topicUpdate{$topic->id}";
-        $topicDetails = $request->validated()[$formName];
+        $topicDetails = $request->fields();
 
         // if the user is moving the topic then we need futher authorization
         if ($topic->section_id !== (int) $topicDetails['section_id']) {

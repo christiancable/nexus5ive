@@ -7,6 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePost extends FormRequest
 {
+    use InlineEditForm;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -22,21 +24,31 @@ class UpdatePost extends FormRequest
      */
     public function rules(): array
     {
-        $id = $this->request->all()['id'] ?? '';
-        $this->errorBag = 'postUpdate'.$id;
-
         return [
-            "form.$id.text" => 'required',
-            "form.$id.title" => 'nullable',
+            $this->field('text') => 'required',
+            $this->field('title') => 'nullable',
         ];
     }
 
     public function messages(): array
     {
-        $id = $this->request->all()['id'] ?? '';
-
         return [
-            "form.$id.text.required" => 'Posts cannot be empty',
+            $this->field('text').'.required' => 'Posts cannot be empty',
         ];
+    }
+
+    protected function routeParameter(): string
+    {
+        return 'post';
+    }
+
+    protected function fieldPath(int|string $id): string
+    {
+        return "form.{$id}";
+    }
+
+    protected function errorBagName(int|string $id): string
+    {
+        return "postUpdate{$id}";
     }
 }
