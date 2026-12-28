@@ -241,14 +241,28 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->mentions()->whereIn('post_id', Arr::pluck($posts, 'id'))->delete();
     }
 
+    /**
+     * Open moderation reports waiting for this user: every open report for admins, none for anyone else.
+     */
+    public function openReportCount(): int
+    {
+        return $this->isAdmin() ? Report::open()->count() : 0;
+    }
+
+    /**
+     * What the profile menu's badge counts: new comments, unread chats and, for admins, open reports.
+     */
+    public function profileMenuNotificationCount(): int
+    {
+        return $this->newCommentCount() + $this->unreadChatCount() + $this->openReportCount();
+    }
+
+    /**
+     * What the mobile menu button's badge counts: everything behind it, so the profile menu plus mentions.
+     */
     public function notificationCount(): int
     {
-        $count = 0;
-        $count = $count + $this->unreadChatCount();
-        $count = $count + $this->newCommentCount();
-        $count = $count + count($this->mentions);
-
-        return $count;
+        return $this->profileMenuNotificationCount() + $this->mentions()->count();
     }
 
     /**
