@@ -125,3 +125,13 @@ test('user can write a post, preview it and post it from the preview tab', funct
 
     expect($this->topic->posts()->where('text', $text)->exists())->toBeTrue();
 });
+
+test('in archive mode a topic shows the archive message and no reply box', function () {
+    config(['nexus.archive_mode' => true]);
+
+    actingAs($this->normalUser);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->assertSee(strip_tags(__('nexus.topic.closed.archive')))
+        ->assertDontSee('Add Comment');
+});
