@@ -23,7 +23,7 @@ class NexusBenchmarkCommandTest extends TestCase
             ->expectsOutputToContain('Using scratch database testing_benchmark_test')
             ->expectsOutputToContain('HTTP: Next topic (GET /leap, last subscription updated)')
             ->expectsOutputToContain('HTTP: Jump to unread posts (GET /topic, 30 unread)')
-            ->expectsOutputToContain('posts_topic_id_created_at_index')
+            ->expectsOutputToContain('posts_topic_id_deleted_at_created_at_index')
             ->assertSuccessful();
     }
 

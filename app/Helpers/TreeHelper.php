@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Log;
 
 class TreeHelper
 {
+    public const CACHE_KEY = 'tree';
+
     /**
      * a flat index of all sections and topics
      *
@@ -18,7 +20,9 @@ class TreeHelper
     public static function tree()
     {
         $locations = Section::with(['topics' => function ($query) {
-            $query->select('id', 'title', 'intro', 'section_id');
+            $query->withoutGlobalScope('with_most_recent_post')
+                ->select('id', 'title', 'intro', 'section_id', 'created_at')
+                ->withLatestPostTime();
         }])->orderBy('title')->get(['id', 'title', 'intro']);
         $destinations = [];
         $oldenDays = now()->subMonths(12);
@@ -43,14 +47,8 @@ class TreeHelper
             ];
             foreach ($section['topics'] as $topic) {
                 $keyIndex++;
-                if (
-                    $topic['most_recent_post_time']
-                    && $topic['most_recent_post_time']->greaterThanOrEqualTo($oldenDays)
-                ) {
-                    $recent = true;
-                } else {
-                    $recent = false;
-                }
+                $latestPostTime = $topic->most_recent_post_time;
+                $recent = $latestPostTime !== null && $latestPostTime->greaterThanOrEqualTo($oldenDays);
 
                 $destinations[] = [
                     'key' => $keyIndex,
@@ -66,16 +64,24 @@ class TreeHelper
         return $destinations;
     }
 
-    public static function rebuild()
+    /**
+     * The tree from the cache, building it first if it isn't there.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function cached(): array
+    {
+        return Cache::rememberForever(self::CACHE_KEY, fn () => self::tree());
+    }
+
+    /**
+     * Builds the tree again and caches it, after sections or topics change.
+     */
+    public static function rebuild(): void
     {
         Log::debug('Rebuilding Tree Cache');
 
-        Cache::forget('tree');
-        Cache::rememberForever(
-            'tree',
-            function () {
-                return self::tree();
-            }
-        );
+        Cache::forget(self::CACHE_KEY);
+        self::cached();
     }
 }

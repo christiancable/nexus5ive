@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Events\MostRecentPostForSectionBecameDirty;
 use App\Events\TreeCacheBecameDirty;
 use App\Helpers\SoftDeleteCascade;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -83,11 +84,36 @@ class Topic extends Model
     }
 
     /**
+     * Adds latest_post_time, the time of each topic's newest post, to a topics query, so
+     * most_recent_post_time needs no query of its own for each topic.
+     */
+    public function scopeWithLatestPostTime(Builder $query): void
+    {
+        if ($query->getQuery()->columns === null) {
+            $query->select('topics.*');
+        }
+
+        $query->addSelect(['latest_post_time' => Post::select('time')
+            ->whereColumn('topic_id', 'topics.id')
+            ->orderByDesc('time')
+            ->limit(1),
+        ]);
+    }
+
+    /**
      * returns the time of the most recent post
      * if the topic has no posts then return the created time of the topic
      */
     public function getMostRecentPostTimeAttribute(): ?Carbon
     {
+        // loaded already by withLatestPostTime()
+        if (array_key_exists('latest_post_time', $this->attributes)) {
+            $result = $this->attributes['latest_post_time'] !== null
+                ? $this->asDateTime($this->attributes['latest_post_time'])
+                : $this->created_at;
+
+            return $result instanceof Carbon ? $result : null;
+        }
 
         $latestPost = Post::select('time')
             ->where('topic_id', $this->id)

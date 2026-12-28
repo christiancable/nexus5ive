@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use App\Helpers\TreeHelper;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -25,9 +24,7 @@ class SearchMenu extends Component
 
     public function fetchTree(): void
     {
-        $this->locations = collect(Cache::rememberForever('tree', function () {
-            return TreeHelper::tree();
-        }));
+        $this->locations = collect(TreeHelper::cached());
     }
 
     public function performSearch()

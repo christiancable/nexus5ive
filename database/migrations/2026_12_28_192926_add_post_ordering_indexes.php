@@ -14,7 +14,9 @@ return new class extends Migration
         Schema::table('posts', function (Blueprint $table) {
             // Covers the Topic 'with_most_recent_post' global scope, which runs a correlated
             // subquery for every topic loaded: WHERE topic_id = ? ORDER BY created_at DESC LIMIT 1
-            if (! Schema::hasIndex('posts', 'posts_topic_id_created_at_index')) {
+            // not if the later (topic_id, deleted_at, created_at) replacement is already there
+            if (! Schema::hasIndex('posts', 'posts_topic_id_created_at_index')
+                && ! Schema::hasIndex('posts', 'posts_topic_id_deleted_at_created_at_index')) {
                 $table->index(['topic_id', 'created_at'], 'posts_topic_id_created_at_index');
             }
 
@@ -32,8 +34,14 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('posts', function (Blueprint $table) {
-            $table->dropIndex('posts_deleted_at_topic_id_id_index');
-            $table->dropIndex('posts_topic_id_created_at_index');
+            if (Schema::hasIndex('posts', 'posts_deleted_at_topic_id_id_index')) {
+                $table->dropIndex('posts_deleted_at_topic_id_id_index');
+            }
+
+            // a later migration replaces this one with (topic_id, deleted_at, created_at)
+            if (Schema::hasIndex('posts', 'posts_topic_id_created_at_index')) {
+                $table->dropIndex('posts_topic_id_created_at_index');
+            }
         });
     }
 };
