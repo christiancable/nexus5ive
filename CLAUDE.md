@@ -69,6 +69,24 @@ php artisan nexus:theme remove --name=minty
 php artisan nexus:unverified   # List unverified users
 ```
 
+## Query Benchmark
+
+`nexus:benchmark` (`app/Console/Commands/NexusBenchmark.php`) measures the hot queries and pages before and after a migration. Use it to confirm any index or query-performance change.
+
+```bash
+sail artisan nexus:benchmark                          # Benchmark the default migration (posts ordering indexes)
+sail artisan nexus:benchmark --migration=database/migrations/<file>.php
+sail artisan nexus:benchmark --fresh --posts=500000   # Re-seed with a bigger dataset
+sail artisan nexus:benchmark --iterations=30          # More timed runs per benchmark (median is reported)
+```
+
+- It seeds and migrates its own scratch database (default `testing_benchmark`; the name must start with `testing`, because Sail's DB user may only create `testing*` databases). It never touches the app or test data, and it refuses to run in production.
+- The first run seeds 300 users, 40 sections, 2,000 topics, 300k posts (power-law skew, so a few topics hold most posts) and 30k views, which takes about 90 s. Later runs reuse the data unless you pass `--fresh` or a larger `--posts`.
+- It rolls back the `--migration` under test and times every benchmark, then re-applies it and times them again. It prints median ms, query count, speedup, and the index MySQL picks (`EXPLAIN`) for each benchmark's slowest SELECT.
+- Each benchmark warms up once before timing so caches (tree, section latest post) are warm, as in production. Request benchmarks go through the HTTP kernel as a seeded user and fail if the status is unexpected.
+- To add a benchmark, add an entry to `benchmarks()`: `run` (required), `setup` (untimed, before every run) and `expect` (HTTP status). Worst-case targets are chosen in `pickTargets()`.
+- Tests: `tests/Feature/NexusBenchmarkCommandTest.php` (runs a tiny `--posts=2000` benchmark).
+
 ## Git Workflow
 
 - `master` branch is production (deployed)
