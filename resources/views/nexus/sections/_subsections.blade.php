@@ -12,15 +12,14 @@ $subSectionCount = 0;
     @if ($moderator) 
         <?php
         /*
-        this section could be moved to anywhere owned by the moderator
-        minus itself and it's subsections
+        this section could be moved to anywhere the user can move things into
+        (every section for admins) minus itself and its subsections
 
         @todo this feels like too much logic happening in the view
         */
         $allChildSections = $subSection->allChildSections();
         $allChildSections->push($subSection);
-        // $destinations = \Auth::user()->sections->diff($allChildSections);
-        $destinations = \Auth::user()->sections->diff($allChildSections)->pluck('title','id')->toArray();
+        $destinations = $moveDestinations->diff($allChildSections)->pluck('title','id')->toArray();
         $parentSectionID = $section->id;
         ?>
         @include('nexus.section._moderate', compact('subSection', 'destinations', 'potentialModerators', 'parentSectionID'))

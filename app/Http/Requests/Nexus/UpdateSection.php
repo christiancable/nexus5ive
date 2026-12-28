@@ -14,7 +14,9 @@ class UpdateSection extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $section = $this->route('section');
+
+        return $section instanceof Section && $this->user()->can('update', $section);
     }
 
     /**

@@ -68,3 +68,19 @@ test('a section moderator who is not an admin can make a topic sticky', function
     expect($this->topic->fresh()->sticky)->toBeTrue()
         ->and($alreadySticky->fresh()->sticky)->toBeFalse();
 });
+
+test('an admin who does not moderate the section can rename a topic in it', function () {
+    $admin = User::factory()->create(['administrator' => true]);
+    actingAs($admin);
+
+    $formName = "topicUpdate{$this->topic->id}";
+
+    openTopicEditTab($this->topic)
+        ->fill("#edit-{$this->topic->id} [name=\"{$formName}[title]\"]", 'Renamed by an admin')
+        ->click("#edit-{$this->topic->id} button.btn-success[type=submit]")
+        ->assertPathIs('/section/'.$this->section->id)
+        ->assertSee('Renamed by an admin')
+        ->assertDontSee('Server Error');
+
+    expect($this->topic->fresh()->title)->toBe('Renamed by an admin');
+});

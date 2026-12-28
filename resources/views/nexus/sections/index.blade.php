@@ -1,5 +1,6 @@
 <?php
-$moderator = Auth::user()->id === $section->user_id;
+// section moderators and admins see the moderation controls
+$moderator = Auth::user()->canModerate($section);
 ?>
 @extends('nexus.layouts.master')
 
@@ -16,7 +17,7 @@ $moderator = Auth::user()->id === $section->user_id;
 <div class="container">
 
     {{-- Section Heading --}}
-    @if (Auth::user()->id === $section->user_id )
+    @if ($moderator)
         <section class="d-flex flex-row justify-content-between">
             @include('nexus.shared._editToggle')
         </section>
@@ -31,14 +32,14 @@ $moderator = Auth::user()->id === $section->user_id;
     {{-- Topics - add new topic --}}
     <?php unset($topic); ?>
     @can('create', [App\Models\Topic::class, $section])
-        @include('nexus.sections._add-topic', ['section' => $section, 'isModerator' => Auth::user()->id === $section->user_id])
+        @include('nexus.sections._add-topic', ['section' => $section, 'isModerator' => $moderator])
     @endcan
     
 
     {{-- Topics --}}
     @if (count($topics) > 0)
         @foreach ($topics as $topic)
-            @if(Auth::user()->id === $section->user_id)
+            @if ($moderator)
                 @include('nexus.topic._moderate', compact('topic', 'moderatedSections'))
             @else
                 @include('nexus.topic._view', $topic)
@@ -50,10 +51,10 @@ $moderator = Auth::user()->id === $section->user_id;
 
     {{-- Sub Sections --}}
     @if (count($section->sections) > 0)
-        @include('nexus.sections._subsections', [$section, $moderator, $potentialModerators])
+        @include('nexus.sections._subsections', [$section, $moderator, $potentialModerators, $moveDestinations])
     @endif
 
-    @if(Auth::user()->id === $section->user_id)
+    @if ($moderator)
         @include('nexus.sections._add-section', [$section])
     @endif
     

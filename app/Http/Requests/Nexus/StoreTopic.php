@@ -59,7 +59,7 @@ class StoreTopic extends FormRequest
 
         // Force default values for non-moderators
         $section = Section::findOrFail($this->input('section_id'));
-        if ($this->user()->id !== $section->moderator->id && ! $this->user()->administrator) {
+        if (! $this->user()->canModerate($section)) {
             $validated['secret'] = 0;
             $validated['readonly'] = 0;
             $validated['weight'] = 0;

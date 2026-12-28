@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Nexus;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateUser extends FormRequest
@@ -18,7 +19,9 @@ class UpdateUser extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->route('user');
+
+        return $user instanceof User && $this->user()->can('update', $user);
     }
 
     /**

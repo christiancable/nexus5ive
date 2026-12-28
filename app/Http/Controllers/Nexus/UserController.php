@@ -81,9 +81,6 @@ class UserController extends Controller
     public function update(UpdateUser $request, User $user): RedirectResponse
     {
         $input = $request->all();
-        if ($request->user()->cannot('update', $user)) {
-            abort(403);
-        }
 
         // to prevent setting password to an empty string https://trello.com/c/y1WAxwfb
         if ($input['password'] != '') {

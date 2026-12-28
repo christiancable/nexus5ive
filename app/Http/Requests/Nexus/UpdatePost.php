@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Nexus;
 
+use App\Models\Post;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePost extends FormRequest
@@ -11,7 +12,9 @@ class UpdatePost extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $post = $this->route('post');
+
+        return $post instanceof Post && $this->user()->can('update', $post);
     }
 
     /**

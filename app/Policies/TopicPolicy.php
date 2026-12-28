@@ -41,7 +41,7 @@ class TopicPolicy
         }
 
         // otherwise they only see them if they moderate the topic
-        return $topic->section->moderator->id === $user->id;
+        return $user->canModerate($topic->section);
     }
 
     /**
@@ -56,7 +56,7 @@ class TopicPolicy
     public function create(User $user, Section $section)
     {
         // Moderator can always create topics
-        if ($user->id === $section->moderator->id) {
+        if ($user->canModerate($section)) {
             return true;
         }
 
@@ -75,7 +75,7 @@ class TopicPolicy
      */
     public function update(User $user, Topic $topic)
     {
-        return $user->id === $topic->section->moderator->id;
+        return $user->canModerate($topic->section);
     }
 
     /**
@@ -95,7 +95,7 @@ class TopicPolicy
             return false;
         }
 
-        return $user->id === $topic->section->moderator->id && $user->id === $destinationSection->moderator->id;
+        return $user->canModerate($topic->section) && $user->canModerate($destinationSection);
     }
 
     /**
@@ -109,7 +109,7 @@ class TopicPolicy
      */
     public function delete(User $user, Topic $topic)
     {
-        return $user->id === $topic->section->moderator->id;
+        return $user->canModerate($topic->section);
     }
 
     /**
@@ -123,7 +123,7 @@ class TopicPolicy
      */
     public function restore(User $user, Topic $trashedTopic, Section $destinationSection)
     {
-        return $user->id === $trashedTopic->section->moderator->id && $user->id === $destinationSection->moderator->id;
+        return $user->canModerate($trashedTopic->section) && $user->canModerate($destinationSection);
     }
 
     /**
@@ -131,7 +131,7 @@ class TopicPolicy
      */
     public function reply(User $user, Topic $topic)
     {
-        if ($topic->section->moderator->id === $user->id) {
+        if ($user->canModerate($topic->section)) {
             return true;
         }
 
