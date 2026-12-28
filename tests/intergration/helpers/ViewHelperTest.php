@@ -2,11 +2,14 @@
 
 namespace Tests\Intergration\Helpers;
 
+use App\Enums\TopicReadStatus;
 use App\Helpers\ViewHelper;
 use App\Models\Post;
 use App\Models\Section;
 use App\Models\Topic;
 use App\Models\User;
+use App\Models\View;
+use Faker\Factory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -21,16 +24,16 @@ class ViewHelperTest extends TestCase
 
     public $home;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
-        $this->faker = \Faker\Factory::create();
+        $this->faker = Factory::create();
         $this->sysop = User::factory()->create();
         $this->home = Section::factory()->for($this->sysop, 'moderator')->create(['parent_id' => null]);
     }
 
     #[Test]
-    public function getReadProgressReturnsTimeOfMostRecentlyReadPost(): void
+    public function get_read_progress_returns_time_of_most_recently_read_post(): void
     {
         // GIVEN we have a topic with posts
         $topic = Topic::factory()->for($this->home, 'section')->create();
@@ -77,7 +80,7 @@ class ViewHelperTest extends TestCase
     }
 
     #[Test]
-    public function getTopicStatusIndicatesNewPostsForTopicWithNewPosts(): void
+    public function get_topic_status_indicates_new_posts_for_topic_with_new_posts(): void
     {
         // GIVEN we have a topic with some posts
         $topic = Topic::factory()->for($this->home, 'section')->create();
@@ -101,13 +104,13 @@ class ViewHelperTest extends TestCase
             );
 
         // THEN the topic appears to have new posts to the user
-        $topicStatus = ViewHelper::getTopicStatus($user, $topic);
+        $topicStatus = ViewHelper::topicStatus($user, $topic);
 
-        $this->assertTrue($topicStatus['new_posts']);
+        $this->assertSame(TopicReadStatus::NewPosts, $topicStatus);
     }
 
     #[Test]
-    public function getTopicStatusIndicatesNoNewPostsForTopicWithNoNewPosts(): void
+    public function get_topic_status_indicates_no_new_posts_for_topic_with_no_new_posts(): void
     {
 
         // GIVEN a topic with some posts
@@ -125,13 +128,13 @@ class ViewHelperTest extends TestCase
         ViewHelper::updateReadProgress($user, $topic);
 
         // THEN the topic appears to have no new posts to the user
-        $topicStatus = ViewHelper::getTopicStatus($user, $topic);
+        $topicStatus = ViewHelper::topicStatus($user, $topic);
 
-        $this->assertFalse($topicStatus['new_posts']);
+        $this->assertSame(TopicReadStatus::Read, $topicStatus);
     }
 
     #[Test]
-    public function getTopicStatusIndicatesNeverReadForANeverViewedTopic(): void
+    public function get_topic_status_indicates_never_read_for_a_never_viewed_topic(): void
     {
         // GIVEN we have a user
         $user = User::factory()->create();
@@ -141,13 +144,13 @@ class ViewHelperTest extends TestCase
             ->for($this->home, 'section')
             ->create();
         // THEN the topic appears to have new to the user
-        $topicStatus = ViewHelper::getTopicStatus($user, $topic);
+        $topicStatus = ViewHelper::topicStatus($user, $topic);
 
-        $this->assertTrue($topicStatus['never_read']);
+        $this->assertSame(TopicReadStatus::NeverRead, $topicStatus);
     }
 
     #[Test]
-    public function getTopicStatusDoesNotIndicateNeverReadForViewedTopic(): void
+    public function get_topic_status_does_not_indicate_never_read_for_viewed_topic(): void
     {
         // GIVEN we have a user
         $user = User::factory()->create();
@@ -159,13 +162,13 @@ class ViewHelperTest extends TestCase
         ViewHelper::updateReadProgress($user, $topic);
 
         // THEN the topic does not appear new to the user
-        $topicStatus = ViewHelper::getTopicStatus($user, $topic);
+        $topicStatus = ViewHelper::topicStatus($user, $topic);
 
-        $this->assertFalse($topicStatus['never_read']);
+        $this->assertNotSame(TopicReadStatus::NeverRead, $topicStatus);
     }
 
     #[Test]
-    public function getTopicStatusReturnsUnsubscribedWhenUserUnsubscribes(): void
+    public function get_topic_status_returns_unsubscribed_when_user_unsubscribes(): void
     {
         // GIVEN we have a user
         $user = User::factory()->create();
@@ -177,13 +180,13 @@ class ViewHelperTest extends TestCase
         ViewHelper::unsubscribeFromTopic($user, $topic);
 
         // THEN the topic does not appear new to the user
-        $topicStatus = ViewHelper::getTopicStatus($user, $topic);
+        $topicStatus = ViewHelper::topicStatus($user, $topic);
 
-        $this->assertTrue($topicStatus['unsubscribed']);
+        $this->assertSame(TopicReadStatus::Unsubscribed, $topicStatus);
     }
 
     #[Test]
-    public function getTopicStatusReturnsSubscribedWhenUserResubscribes(): void
+    public function get_topic_status_returns_subscribed_when_user_resubscribes(): void
     {
         // GIVEN we have a user
         $user = User::factory()->create();
@@ -195,16 +198,52 @@ class ViewHelperTest extends TestCase
         ViewHelper::unsubscribeFromTopic($user, $topic);
 
         // THEN the topic does not appear new to the user
-        $topicStatus = ViewHelper::getTopicStatus($user, $topic);
+        $topicStatus = ViewHelper::topicStatus($user, $topic);
 
-        $this->assertTrue($topicStatus['unsubscribed']);
+        $this->assertSame(TopicReadStatus::Unsubscribed, $topicStatus);
 
         // WHEN the user is unsubscribed from the topic
         ViewHelper::subscribeToTopic($user, $topic);
 
         // THEN the topic does not appear new to the user
-        $topicStatus = ViewHelper::getTopicStatus($user, $topic);
+        $topicStatus = ViewHelper::topicStatus($user, $topic);
 
-        $this->assertFalse($topicStatus['unsubscribed']);
+        $this->assertTrue($topicStatus->isSubscribed());
+    }
+
+    #[Test]
+    public function update_read_progress_does_not_rewrite_an_unchanged_view_record(): void
+    {
+        // GIVEN a user who has read a topic
+        $topic = Topic::factory()->for($this->home, 'section')->create();
+        Post::factory()->for($this->sysop, 'author')->for($topic, 'topic')->create(['time' => now()->subDay()]);
+        $user = User::factory()->create();
+        ViewHelper::updateReadProgress($user, $topic);
+        $view = View::where('user_id', $user->id)->where('topic_id', $topic->id)->firstOrFail();
+
+        // WHEN they read it again later with no new posts
+        $this->travel(1)->hours();
+        ViewHelper::updateReadProgress($user, $topic);
+
+        // THEN the view record is not written again
+        $this->assertEquals($view->updated_at, $view->fresh()->updated_at);
+    }
+
+    #[Test]
+    public function update_read_progress_records_a_newer_post(): void
+    {
+        // GIVEN a user who has read a topic
+        $topic = Topic::factory()->for($this->home, 'section')->create();
+        Post::factory()->for($this->sysop, 'author')->for($topic, 'topic')->create(['time' => now()->subDay()]);
+        $user = User::factory()->create();
+        ViewHelper::updateReadProgress($user, $topic);
+
+        // WHEN a new post arrives and they read the topic again
+        $newPost = Post::factory()->for($this->sysop, 'author')->for($topic, 'topic')->create(['time' => now()]);
+        ViewHelper::updateReadProgress($user, $topic);
+
+        // THEN their read progress moves to the new post
+        $this->assertEquals($newPost->time->timestamp, ViewHelper::getReadProgress($user, $topic)->timestamp);
+        $this->assertSame(TopicReadStatus::Read, ViewHelper::topicStatus($user, $topic));
     }
 }
