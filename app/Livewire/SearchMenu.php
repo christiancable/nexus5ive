@@ -9,22 +9,27 @@ use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
+/**
+ * The toolbar's Search menu: jump to a section or topic by name.
+ *
+ * The location tree (every section and topic) stays on the server: it is read from the cache
+ * in matchedLocations() and only the matches are rendered. Nothing is rendered until the menu
+ * is first opened ($loaded), because the menu is on every page and most pages never open it.
+ */
 class SearchMenu extends Component
 {
-    public $searchTerm;
+    public string $searchTerm = '';
 
-    public $showRecent = true;
+    public bool $showRecent = true;
 
-    public $locations;
+    public bool $loaded = false;
 
-    public function mount(): void
+    /**
+     * Called when the menu is first opened.
+     */
+    public function load(): void
     {
-        $this->fetchTree();
-    }
-
-    public function fetchTree(): void
-    {
-        $this->locations = collect(TreeHelper::cached());
+        $this->loaded = true;
     }
 
     public function performSearch()
@@ -34,23 +39,29 @@ class SearchMenu extends Component
         }
     }
 
+    /**
+     * The sections and topics to list: recent ones only, if ticked, matching the search term
+     * once it is three characters or more.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
     #[Computed]
     public function matchedLocations(): Collection
     {
-        $results = collect();
+        if (! $this->loaded) {
+            return collect();
+        }
+
+        $results = collect(TreeHelper::cached());
 
         if ($this->showRecent) {
-            $results = $this->locations->filter(function ($item) {
-                return $item['is_recent'] === true;
-            });
-        } else {
-            $results = $this->locations;
+            $results = $results->filter(fn (array $item) => $item['is_recent'] === true);
         }
 
         if (strlen($this->searchTerm) > 2) {
-            $results = $results->filter(function ($item) {
-                return Str::contains($item['title'].' '.$item['intro'], $this->searchTerm, ignoreCase: true);
-            });
+            $results = $results->filter(
+                fn (array $item) => Str::contains($item['title'].' '.$item['intro'], $this->searchTerm, ignoreCase: true)
+            );
         }
 
         return $results;

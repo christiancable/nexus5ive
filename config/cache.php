@@ -110,9 +110,14 @@ return [
     | stores, there might be other applications using the same cache. For
     | that reason, you may prefix every cache key to avoid collisions.
     |
+    | Nexus caches data by database id (the tree, each section's latest post),
+    | so the default prefix includes the database name: two installs sharing a
+    | Redis server, such as the live BBS and the archive, keep separate caches.
+    | An empty CACHE_PREFIX counts as unset, so it can't remove the prefix.
+    |
     */
 
-    'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache_'),
+    'prefix' => env('CACHE_PREFIX') ?: Str::slug(env('APP_NAME', 'laravel').' '.env('DB_DATABASE', ''), '_').'_cache_',
 
     /*
     |--------------------------------------------------------------------------
