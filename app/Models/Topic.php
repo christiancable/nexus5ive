@@ -4,13 +4,13 @@ namespace App\Models;
 
 use App\Events\MostRecentPostForSectionBecameDirty;
 use App\Events\TreeCacheBecameDirty;
+use App\Helpers\SoftDeleteCascade;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -41,24 +41,15 @@ class Topic extends Model
     {
         parent::boot();
 
-        // Attach event handler for deleting a topic
-        Topic::deleting(function ($topic) {
-
-            /*
-            to keep a cascading delete when using softDeletes we must remove the related models here
-             */
-            $children = ['posts', 'views'];
-            Log::notice("Deleting Topic $topic->title - $topic->id");
-            foreach ($children as $child) {
-                if ($topic->$child()) {
-                    Log::info(" - removing topic->$child");
-                    $topic->$child()->delete();
-                }
+        // soft deletes don't cascade in the database, so delete the topic's posts and views
+        // at the topic's own deletion time, which lets a restore bring back only those
+        Topic::deleted(function (Topic $topic) {
+            if (! $topic->isForceDeleting()) {
+                Log::notice("Deleting Topic $topic->title - $topic->id");
+                SoftDeleteCascade::deleteTopicChildren($topic, $topic->deleted_at);
             }
-        });
 
-        // forget the tree cache when a topic changes, is created or destroyed
-        Topic::deleted(function () {
+            // forget the tree cache when a topic changes, is created or destroyed
             event(new TreeCacheBecameDirty);
         });
         Topic::updated(function ($topic) {
