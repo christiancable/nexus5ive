@@ -166,7 +166,7 @@ class TopicController extends Controller
 
         $message = '**Success!** all subscribed topics are now marked as read';
         FlashHelper::showAlert($message, 'success');
-        $home = Section::firstOrFail();
+        $home = Section::home() ?? abort(404);
 
         return redirect()->route('section.show', ['section' => $home->id]);
     }

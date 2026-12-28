@@ -99,6 +99,14 @@ class Section extends Model
         return $children;
     }
 
+    /**
+     * The home section: the top of the section tree, where the BBS starts.
+     */
+    public static function home(): ?Section
+    {
+        return Section::whereNull('parent_id')->orderBy('id')->first();
+    }
+
     public function getIsHomeAttribute(): bool
     {
         return $this->parent_id === null;

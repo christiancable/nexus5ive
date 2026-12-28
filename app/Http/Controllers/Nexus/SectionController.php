@@ -40,7 +40,7 @@ class SectionController extends Controller
      */
     public function index(Request $request): RedirectResponse
     {
-        $section = Section::firstOrFail();
+        $section = Section::home() ?? abort(404);
 
         return redirect(route('section.show', ['section' => $section->id]));
     }
@@ -155,7 +155,7 @@ class SectionController extends Controller
     {
         $heading = 'Latest Posts';
         $topics = TopicHelper::recentTopics();
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility($heading);
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility($heading);
 
         ActivityHelper::updateActivity(
             $request->user()->id,
@@ -203,9 +203,7 @@ Markdown;
             $message = 'No updated topics found. Why not start a new conversation or read more sections?';
             FlashHelper::showAlert($message, 'warning');
 
-            // redirect to main menu
-
-            $home = Section::firstOrFail();
+            $home = Section::home() ?? abort(404);
 
             return redirect()->route('section.show', ['section' => $home->id]);
         }

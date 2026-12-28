@@ -17,7 +17,7 @@ class ChatController extends Controller
     {
         Gate::authorize('viewAny', Chat::class);
 
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Chat');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Chat');
         $selectedUser = null;
 
         // if there is not user then an empty $user passed to the controller

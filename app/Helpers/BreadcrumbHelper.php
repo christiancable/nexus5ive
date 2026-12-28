@@ -6,128 +6,86 @@ use App\Models\Section;
 use App\Models\Topic;
 use App\Models\User;
 
-/*
-   helper methods for dealing with breadcrumbs
-*/
-
+/**
+ * Breadcrumb trails, from the home section to the current page. Each crumb has a title and
+ * a route; the current page comes last with a null route, so it is shown unlinked.
+ */
 class BreadcrumbHelper
 {
     /**
-     * breadcrumbForTopic
+     * Home → each parent section → the topic.
      *
-     * @return array
+     * @return list<array{title: string, route: string|null}>
      */
-    public static function breadcrumbForTopic(Topic $topic)
+    public static function breadcrumbForTopic(Topic $topic): array
     {
-        $breadcrumbs = [];
-        $crumb = [];
-        $crumb['title'] = $topic->title;
-        $crumb['route'] = null;
-        $breadcrumbs[] = $crumb;
-
-        $section = $topic->section;
-        do {
-            $crumb = [];
-            $crumb['title'] = $section->title;
-            $crumb['route'] = action('App\Http\Controllers\Nexus\SectionController@show', ['section' => $section->id]);
-            $breadcrumbs[] = $crumb;
-            $section = $section->parent;
-        } while ($section != null);
-
-        return array_reverse($breadcrumbs);
+        return [...self::sectionTrail($topic->section), self::crumb($topic->title)];
     }
 
     /**
-     * @return array
+     * Home → each parent section → the section.
+     *
+     * @return list<array{title: string, route: string|null}>
      */
-    public static function breadcrumbForSection(Section $section)
+    public static function breadcrumbForSection(Section $section): array
     {
-        $breadcrumbs = [];
-        $crumb = [];
-        $crumb['title'] = $section->title;
-        $crumb['route'] = null;
-        $breadcrumbs[] = $crumb;
-        $section = $section->parent;
+        return [...self::sectionTrail($section->parent), self::crumb($section->title)];
+    }
 
-        while ($section != null) {
-            $crumb = [];
-            $crumb['title'] = $section->title;
-            $crumb['route'] = action('App\Http\Controllers\Nexus\SectionController@show', ['section' => $section->id]);
-            $breadcrumbs[] = $crumb;
+    /**
+     * Home → a page which isn't a topic or a section, such as Search.
+     *
+     * @return list<array{title: string, route: string|null}>
+     */
+    public static function breadcrumbForUtility(string $location): array
+    {
+        return [...self::homeTrail(), self::crumb($location)];
+    }
+
+    /**
+     * Home → Users → the user's profile.
+     *
+     * @return list<array{title: string, route: string|null}>
+     */
+    public static function breadcrumbForUser(User $user): array
+    {
+        return [...self::homeTrail(), self::crumb('Users', route('users.index')), self::crumb($user->username)];
+    }
+
+    /**
+     * @return array{title: string, route: string|null}
+     */
+    private static function crumb(string $title, ?string $route = null): array
+    {
+        return ['title' => $title, 'route' => $route];
+    }
+
+    /**
+     * Linked crumbs for a section and every section above it, home first.
+     *
+     * @return list<array{title: string, route: string|null}>
+     */
+    private static function sectionTrail(?Section $section): array
+    {
+        $trail = [];
+
+        while ($section !== null) {
+            array_unshift($trail, self::crumb($section->title, route('section.show', ['section' => $section->id])));
             $section = $section->parent;
         }
 
-        return array_reverse($breadcrumbs);
+        return $trail;
     }
 
     /**
-     * generates a fake breadcrumb trail for a page which isn't
-     * a topic or a section
+     * A linked crumb for the home section, or nothing before the BBS has one.
      *
-     * @param  string  $location
-     * @return array
+     * @return list<array{title: string, route: string|null}>
      */
-    public static function breadcumbForUtility($location)
+    private static function homeTrail(): array
     {
-        $breadcrumbs = [];
-        $crumb = [];
-        $crumb['title'] = $location;
-        $crumb['route'] = null;
-        $breadcrumbs[] = $crumb;
+        $home = Section::home();
 
-        $section = Section::first(['id', 'title']);
-        $crumb['title'] = $section->title;
-        $crumb['route'] = action('App\Http\Controllers\Nexus\SectionController@show', ['section' => $section->id]);
-        $breadcrumbs[] = $crumb;
-
-        return array_reverse($breadcrumbs);
-    }
-
-    /**
-     * generates a breadcrumb trail for a user profile
-     *
-     * @return array
-     */
-    public static function breadcrumbForUser(User $user)
-    {
-        $breadcrumbs = [];
-        $crumb['title'] = $user->username;
-        $crumb['route'] = null;
-        $breadcrumbs[] = $crumb;
-
-        $crumb['title'] = 'Users';
-        $crumb['route'] = action('App\Http\Controllers\Nexus\UserController@index');
-        $breadcrumbs[] = $crumb;
-
-        $section = Section::first();
-        $crumb['title'] = $section->title;
-        $crumb['route'] = action('App\Http\Controllers\Nexus\SectionController@show', ['section' => $section->id]);
-        $breadcrumbs[] = $crumb;
-
-        return array_reverse($breadcrumbs);
-    }
-
-    /**
-     * generates a breadcrumb trail for a user to user chat
-     *
-     * @return array
-     */
-    public static function breadcrumbForChat(string $username)
-    {
-        $breadcrumbs = [];
-        $crumb['title'] = $username;
-        $crumb['route'] = null;
-        $breadcrumbs[] = $crumb;
-
-        $crumb['title'] = 'Chat';
-        $crumb['route'] = action('App\Http\Controllers\Nexus\ChatController@index');
-        $breadcrumbs[] = $crumb;
-
-        $section = Section::first();
-        $crumb['title'] = $section->title;
-        $crumb['route'] = action('App\Http\Controllers\Nexus\SectionController@show', ['section' => $section->id]);
-        $breadcrumbs[] = $crumb;
-
-        return array_reverse($breadcrumbs);
+        return $home ? self::sectionTrail($home) : [];
     }
 }
