@@ -3,6 +3,7 @@
 namespace App\Helpers;
 
 use App\Models\Activity;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -28,15 +29,23 @@ class ActivityHelper
     }
 
     /**
-     * updates or creates the current record of a user's activity in the BBS
+     * Records what a user is doing now, for Who is Online, replacing what they were doing before.
      *
-     * @param  string  $text  - description of the activity eg 'Reading AreaOrange'
-     * @param  string  $route  - the url of the activity if it exists eg '/topics/123'
-     * @param  int  $user_id  - the user id
+     * The stored text is HTML: the action, then the subject in <em>. Both are escaped here,
+     * because subjects such as topic titles and usernames are written by users.
+     *
+     * @param  string  $action  what they are doing, such as 'Reading'
+     * @param  string|null  $subject  what they are doing it to, such as a topic's title
+     * @param  string|null  $route  where it is, such as the topic's URL
      */
-    public static function updateActivity($user_id, $text = null, $route = null)
+    public static function recordActivity(User $user, string $action, ?string $subject = null, ?string $route = null): void
     {
-        $activity = Activity::firstOrNew(['user_id' => $user_id]);
+        $text = e($action);
+        if ($subject !== null) {
+            $text .= ' <em>'.e($subject).'</em>';
+        }
+
+        $activity = Activity::firstOrNew(['user_id' => $user->id]);
         $activity->text = $text;
         $activity->route = $route;
         $activity->time = Carbon::now();
