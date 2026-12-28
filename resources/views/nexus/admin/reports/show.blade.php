@@ -15,6 +15,10 @@
         {{-- Report card --}}
         <x-content-report :report="$report" :preview="false" />
 
+        @if ($report->moderator)
+            <p class="small text-muted">Status last changed by <x-profile-link :user="$report->moderator" /></p>
+        @endif
+
         {{-- Previous notes/history --}}
         @if ($report->moderationNotes->count())
             <div class="card shadow-sm mb-3 bg-light p-3">
@@ -51,9 +55,9 @@
                     <div class="mb-3">
                         <label for="status" class="form-label">Change Status</label>
                         <select name="status" id="status" class="form-select">
-                            @foreach (\App\Models\Report::STATUSES as $value => $label)
-                                <option value="{{ $value }}" @if ($report->status === $value) selected @endif>
-                                    {{ $label }}
+                            @foreach ($report->status->options() as $option)
+                                <option value="{{ $option->value }}" @selected($report->status === $option)>
+                                    {{ $option->label() }}
                                 </option>
                             @endforeach
                         </select>

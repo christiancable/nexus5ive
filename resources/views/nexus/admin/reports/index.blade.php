@@ -24,7 +24,9 @@
                     All
                 </a>
             </li>
-            @foreach (\App\Models\Report::STATUSES as $key => $label)
+            @foreach (\App\Enums\ReportStatus::cases() as $status)
+                @php($key = $status->value)
+                @php($label = $status->label())
                 <li class="nav-item">
                     <a class="nav-link {{ request('status') === $key ? 'active bg-primary text-white' : '' }}"
                        href="{{ route('reports.index', ['status' => $key]) }}">
