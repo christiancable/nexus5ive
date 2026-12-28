@@ -30,7 +30,7 @@ class RestoreControllerTest extends TestCase
         $this->moderator = User::factory()->forTheme()->create();
         $this->unrelatedUser = User::factory()->forTheme()->create();
 
-        $this->home = Section::factory()->for($this->moderator, 'moderator')->create(['parent_id' => null]);
+        $this->home = Section::factory()->for($this->moderator, 'moderator')->home()->create();
         $this->section = Section::factory()->for($this->moderator, 'moderator')->for($this->home, 'parent')->create();
         $this->destination = Section::factory()->for($this->moderator, 'moderator')->for($this->home, 'parent')->create();
     }

@@ -32,7 +32,7 @@ class SectionPolicyTest extends TestCase
         $this->moderator = User::factory()->forTheme()->create();
         $this->unrelatedUser = User::factory()->forTheme()->create();
 
-        $this->home = Section::factory()->for($this->sysop, 'moderator')->create(['parent_id' => null]);
+        $this->home = Section::factory()->for($this->sysop, 'moderator')->home()->create();
         $this->section = Section::factory()->for($this->moderator, 'moderator')->for($this->home, 'parent')->create();
         $this->childSection = Section::factory()->for($this->unrelatedUser, 'moderator')->for($this->section, 'parent')->create();
     }

@@ -14,7 +14,7 @@ beforeEach(function () {
 
     $this->home = Section::factory()
         ->for($this->moderator, 'moderator')
-        ->create(['parent_id' => null]);
+        ->home()->create();
 
     $this->section = Section::factory()
         ->for($this->moderator, 'moderator')

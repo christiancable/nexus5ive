@@ -20,4 +20,12 @@ class SectionFactory extends Factory
             'parent_id' => fake()->randomDigitNotNull(),
         ];
     }
+
+    /**
+     * The home section: the top of the section tree, with no parent.
+     */
+    public function home(): static
+    {
+        return $this->state(fn (array $attributes) => ['parent_id' => null]);
+    }
 }

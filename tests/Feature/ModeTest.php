@@ -20,8 +20,7 @@ class ModeTest extends TestCase
 
         // we need a home section for the breadcrumbs
         $owner = User::factory()->create();
-        Section::factory()->create([
-            'parent_id' => null,
+        Section::factory()->home()->create([
             'user_id' => $owner->id,
         ]);
 

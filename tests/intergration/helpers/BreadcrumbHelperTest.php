@@ -27,7 +27,7 @@ class BreadcrumbHelperTest extends TestCase
         parent::setUp();
 
         $this->sysop = User::factory()->create(['username' => 'sysop']);
-        $this->home = Section::factory()->for($this->sysop, 'moderator')->create(['parent_id' => null, 'title' => 'Main Menu']);
+        $this->home = Section::factory()->for($this->sysop, 'moderator')->home()->create(['title' => 'Main Menu']);
         $this->section = Section::factory()->for($this->sysop, 'moderator')->for($this->home, 'parent')->create(['title' => 'Chat']);
         $this->subSection = Section::factory()->for($this->sysop, 'moderator')->for($this->section, 'parent')->create(['title' => 'Music']);
     }

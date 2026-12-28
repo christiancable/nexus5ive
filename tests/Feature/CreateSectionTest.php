@@ -23,9 +23,7 @@ class CreateSectionTest extends TestCase
         - a moderator for the sub section
         */
         $sysop = User::factory()->forTheme()->create();
-        $home = Section::factory()->for($sysop, 'moderator')->create([
-            'parent_id' => null,
-        ]);
+        $home = Section::factory()->for($sysop, 'moderator')->home()->create();
 
         $moderator = User::factory()->forTheme()->create();
         $section = Section::factory()
@@ -69,9 +67,7 @@ class CreateSectionTest extends TestCase
         - a user who is not a moderator
         */
         $sysop = User::factory()->create();
-        $home = Section::factory()->for($sysop, 'moderator')->create([
-            'parent_id' => null,
-        ]);
+        $home = Section::factory()->for($sysop, 'moderator')->home()->create();
 
         $moderator = User::factory()->create();
         $section = Section::factory()
@@ -110,7 +106,7 @@ class CreateSectionTest extends TestCase
         $sysop = User::factory()->create();
         $home = Section::factory()
             ->for($sysop, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
 
         $moderator = User::factory()->create();
         $section = Section::factory()

@@ -39,7 +39,7 @@ class BannedUserTest extends TestCase
     public function a_signed_in_user_who_is_banned_is_signed_out_on_their_next_request(): void
     {
         $user = User::factory()->create();
-        $home = Section::factory()->for($user, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($user, 'moderator')->home()->create();
         $homePage = route('section.show', ['section' => $home->id]);
 
         $this->actingAs($user)->get($homePage)->assertOk();

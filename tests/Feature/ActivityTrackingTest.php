@@ -27,7 +27,7 @@ class ActivityTrackingTest extends TestCase
 
         $this->reader = User::factory()->create();
         $this->onlooker = User::factory()->create();
-        $this->section = Section::factory()->for($this->reader, 'moderator')->create(['parent_id' => null, 'title' => 'Main Menu']);
+        $this->section = Section::factory()->for($this->reader, 'moderator')->home()->create(['title' => 'Main Menu']);
     }
 
     #[Test]

@@ -10,8 +10,7 @@ use function Pest\Laravel\actingAs;
 beforeEach(function () {
     // a section moderator who is not a BBS administrator
     $this->moderator = User::factory()->create(['administrator' => false]);
-    $this->section = Section::factory()->create([
-        'parent_id' => null,
+    $this->section = Section::factory()->home()->create([
         'user_id' => $this->moderator->id,
     ]);
     $this->topic = Topic::factory()->create([

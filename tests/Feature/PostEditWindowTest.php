@@ -27,7 +27,7 @@ class PostEditWindowTest extends TestCase
 
         $this->moderator = User::factory()->create();
         $this->author = User::factory()->create();
-        $home = Section::factory()->for($this->moderator, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($this->moderator, 'moderator')->home()->create();
         $this->topic = Topic::factory()->create(['section_id' => $home->id]);
     }
 

@@ -36,7 +36,7 @@ class NotificationCountsTest extends TestCase
 
         $this->admin = User::factory()->forTheme()->create(['administrator' => true]);
         $this->member = User::factory()->forTheme()->create(['administrator' => false]);
-        $section = Section::factory()->for($this->admin, 'moderator')->create(['parent_id' => null]);
+        $section = Section::factory()->for($this->admin, 'moderator')->home()->create();
         $topic = Topic::factory()->create(['section_id' => $section->id]);
         $this->post = Post::factory()->create(['topic_id' => $topic->id, 'user_id' => $this->admin->id, 'time' => now()]);
     }
