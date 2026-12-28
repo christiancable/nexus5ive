@@ -1,7 +1,7 @@
     {{-- add new post section --}}
     @if($readonly === true)
         <div class="alert alert-danger" role="alert">
-            <p>{!!__('nexus.topic.closed.normal')!!}</p>
+            <p>{!! config('nexus.archive_mode') ? __('nexus.topic.closed.archive') : __('nexus.topic.closed.normal') !!}</p>
         </div>
     @else
         @can('create', [App\Models\Post::class, $topic])

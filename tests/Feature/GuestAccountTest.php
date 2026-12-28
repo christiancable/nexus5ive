@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Nexus\CommentController;
+use App\Models\Chat;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Section;
 use App\Models\Topic;
 use App\Models\User;
+use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
@@ -118,13 +121,13 @@ class GuestAccountTest extends TestCase
     #[Test]
     public function guest_cannot_create_chat_messages(): void
     {
-        $this->assertFalse($this->guest->can('create', \App\Models\Chat::class));
+        $this->assertFalse($this->guest->can('create', Chat::class));
     }
 
     #[Test]
     public function normal_user_can_create_chat_messages(): void
     {
-        $this->assertTrue($this->normalUser->can('create', \App\Models\Chat::class));
+        $this->assertTrue($this->normalUser->can('create', Chat::class));
     }
 
     // ── HTTP: comment store blocked for guest ────────────────────────────────
@@ -176,12 +179,6 @@ class GuestAccountTest extends TestCase
     public function archive_mode_blocks_post_creation_for_all_users(): void
     {
         Config::set('nexus.archive_mode', true);
-        // Re-register the gate hook as it runs at boot time
-        Gate::before(function ($user, string $ability) {
-            if (in_array($ability, ['create', 'update', 'delete', 'restore'])) {
-                return false;
-            }
-        });
 
         $this->assertFalse($this->normalUser->can('create', [Post::class, $this->topic]));
         $this->assertFalse($this->moderator->can('create', [Post::class, $this->topic]));
@@ -191,11 +188,6 @@ class GuestAccountTest extends TestCase
     public function archive_mode_blocks_comment_creation_for_all_users(): void
     {
         Config::set('nexus.archive_mode', true);
-        Gate::before(function ($user, string $ability) {
-            if (in_array($ability, ['create', 'update', 'delete', 'restore'])) {
-                return false;
-            }
-        });
 
         $this->assertFalse($this->normalUser->can('create', Comment::class));
         $this->assertFalse($this->moderator->can('create', Comment::class));
@@ -205,14 +197,47 @@ class GuestAccountTest extends TestCase
     public function archive_mode_blocks_profile_updates_for_all_users(): void
     {
         Config::set('nexus.archive_mode', true);
-        Gate::before(function ($user, string $ability) {
-            if (in_array($ability, ['create', 'update', 'delete', 'restore'])) {
-                return false;
-            }
-        });
 
         $this->assertFalse($this->normalUser->can('update', $this->normalUser));
         $this->assertFalse($this->moderator->can('update', $this->moderator));
+    }
+
+    #[Test]
+    public function archive_mode_blocks_replies_so_topics_show_as_closed(): void
+    {
+        Config::set('nexus.archive_mode', true);
+
+        $this->assertFalse($this->normalUser->can('reply', $this->topic));
+        $this->assertFalse($this->moderator->can('reply', $this->topic));
+
+        $this->actingAs($this->normalUser)
+            ->get(route('topic.show', ['topic' => $this->topic->id]))
+            ->assertOk()
+            ->assertSee(__('nexus.topic.closed.archive'), false)
+            ->assertDontSee('Add Comment');
+    }
+
+    #[Test]
+    public function archive_mode_denies_every_write_ability_even_to_admins(): void
+    {
+        Config::set('nexus.archive_mode', true);
+        $admin = User::factory()->create(['administrator' => true]);
+
+        foreach (AppServiceProvider::ARCHIVE_MODE_DENIED_ABILITIES as $ability) {
+            $this->assertFalse(Gate::forUser($admin)->allows($ability, $this->topic), "{$ability} should be denied in archive mode");
+        }
+    }
+
+    #[Test]
+    public function outside_archive_mode_users_can_reply_to_open_topics(): void
+    {
+        Config::set('nexus.archive_mode', false);
+
+        $this->assertTrue($this->normalUser->can('reply', $this->topic));
+        $this->actingAs($this->normalUser)
+            ->get(route('topic.show', ['topic' => $this->topic->id]))
+            ->assertOk()
+            ->assertSee('Add Comment');
     }
 
     // ── Profile privacy ──────────────────────────────────────────────────────
@@ -272,7 +297,7 @@ class GuestAccountTest extends TestCase
         Comment::factory()->create(['user_id' => $this->guest->id, 'author_id' => $this->normalUser->id]);
 
         $this->actingAs($this->guest)
-            ->delete(action([\App\Http\Controllers\Nexus\CommentController::class, 'destroyAll']))
+            ->delete(action([CommentController::class, 'destroyAll']))
             ->assertForbidden();
 
         $this->assertDatabaseHas('comments', ['user_id' => $this->guest->id]);
@@ -285,7 +310,7 @@ class GuestAccountTest extends TestCase
         Comment::factory()->create(['user_id' => $adminGuest->id, 'author_id' => $this->normalUser->id]);
 
         $this->actingAs($adminGuest)
-            ->delete(action([\App\Http\Controllers\Nexus\CommentController::class, 'destroyAll']))
+            ->delete(action([CommentController::class, 'destroyAll']))
             ->assertForbidden();
 
         $this->assertDatabaseHas('comments', ['user_id' => $adminGuest->id]);
@@ -297,7 +322,7 @@ class GuestAccountTest extends TestCase
         Comment::factory()->create(['user_id' => $this->normalUser->id, 'author_id' => $this->moderator->id]);
 
         $this->actingAs($this->normalUser)
-            ->delete(action([\App\Http\Controllers\Nexus\CommentController::class, 'destroyAll']))
+            ->delete(action([CommentController::class, 'destroyAll']))
             ->assertRedirect();
 
         $this->assertDatabaseMissing('comments', ['user_id' => $this->normalUser->id]);
@@ -336,7 +361,7 @@ class GuestAccountTest extends TestCase
     {
         $adminGuest = User::factory()->create(['administrator' => true, 'is_guest' => true]);
 
-        $this->assertFalse($adminGuest->can('create', \App\Models\Chat::class));
+        $this->assertFalse($adminGuest->can('create', Chat::class));
     }
 
     #[Test]
