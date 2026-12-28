@@ -72,18 +72,8 @@ class PostPolicy
             return true;
         }
 
-        // is this the most recent post in this topic, is it by the logged in user and is it recent
-        $latestPost = $post->topic->posts->last();
-
-        if (
-            ($post['id'] === $latestPost['id']) &&
-            ($post->author->id == $user->id) &&
-            ($post->time->diffInSeconds() <= config('nexus.recent_edit'))
-        ) {
-            return true;
-        }
-
-        return false;
+        // authors can edit their newest post in a topic for a short while
+        return $post->isEditableByAuthor($user);
     }
 
     /**

@@ -24,7 +24,6 @@
     <div class="container">
         <div class="content">
             <?php
-            $latestPost = $posts->get()->first();
             $postsChunk = $posts->simplePaginate(config('nexus.pagination'));
             Auth::user()->removeMentions($postsChunk->items());
             $postsArray = [];
@@ -65,10 +64,7 @@
                     @include('nexus.post._moderate', compact('post', 'readProgress'))
                 @else
                     {{-- if we are on the last post and we are the author and it is recent then display the moderate view so a user can edit their post --}}
-                    @if (
-                        $post['id'] == $latestPost['id'] &&
-                            $post->author->id == Auth::user()->id &&
-                            $post->time?->diffInSeconds() <= config('nexus.recent_edit'))
+                    @if ($post->isEditableByAuthor(Auth::user()))
                         <?php
                         $forceCogMenu = true; //show cog menu for recent post
                         $allowDelete = false;
