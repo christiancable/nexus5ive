@@ -67,6 +67,7 @@ php artisan nexus:install      # Initialize BBS
 php artisan nexus:theme add --name=Excelsior --path='/css/excelsior.css'
 php artisan nexus:theme remove --name=minty
 php artisan nexus:unverified   # List unverified users
+php artisan nexus:ban {username} [--unban]   # Ban a user (can't log in, signed out) or lift a ban
 ```
 
 ## Query Benchmark
