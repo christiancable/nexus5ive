@@ -51,4 +51,33 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_failed_logins_lock_out_that_username_after_five_attempts(): void
+    {
+        $user = User::factory()->create();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/login', ['username' => $user->username, 'password' => 'wrong-password']);
+        }
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'password'])
+            ->assertSessionHasErrors('username');
+
+        $this->assertGuest();
+    }
+
+    public function test_a_locked_out_username_does_not_lock_out_other_users_on_the_same_ip(): void
+    {
+        $lockedOut = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/login', ['username' => $lockedOut->username, 'password' => 'wrong-password']);
+        }
+
+        $this->post('/login', ['username' => $otherUser->username, 'password' => 'password'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertAuthenticatedAs($otherUser);
+    }
 }
