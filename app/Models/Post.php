@@ -44,6 +44,24 @@ class Post extends Model
     }
 
     /**
+     * Authors may edit their own post while it is the newest in its topic
+     * and no more than nexus.recent_edit seconds old. Undated posts are never editable.
+     * The cheap checks run first, so most posts never need the latest-post query.
+     */
+    public function isEditableByAuthor(User $user): bool
+    {
+        if ((int) $this->user_id !== (int) $user->id || $this->time === null) {
+            return false;
+        }
+
+        if ($this->time->diffInSeconds() > (int) config('nexus.recent_edit')) {
+            return false;
+        }
+
+        return (int) $this->id === (int) Post::where('topic_id', $this->topic_id)->max('id');
+    }
+
+    /**
      * @return BelongsTo<Topic, $this>
      */
     public function topic()
