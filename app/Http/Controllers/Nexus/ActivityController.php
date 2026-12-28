@@ -22,7 +22,7 @@ class ActivityController extends Controller
             route('here.index')
         );
         $activities = ActivityHelper::recentActivities();
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Who is Online');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Who is Online');
 
         $activityWindow = Carbon::now()->subMinutes(config('nexus.recent_activity'));
 

@@ -27,7 +27,7 @@ class UserController extends Controller
             'Viewing list of Users',
             route('users.index')
         );
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Users');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Users');
 
         return view('nexus.users.index', compact('breadcrumbs'));
     }

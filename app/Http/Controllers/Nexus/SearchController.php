@@ -25,7 +25,7 @@ class SearchController extends Controller
     {
         $text = 'Search';
         $results = null;
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Search');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Search');
 
         ActivityHelper::updateActivity(
             $request->user()->id,
@@ -63,7 +63,7 @@ class SearchController extends Controller
             route('search.index')
         );
 
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Search');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Search');
         $displaySearchResults = true;
 
         return view(

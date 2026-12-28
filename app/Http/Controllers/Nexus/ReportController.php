@@ -22,7 +22,7 @@ class ReportController extends Controller
      */
     public function index(Request $request): View
     {
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Moderation');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Moderation');
 
         $query = Report::query();
 
@@ -91,7 +91,7 @@ class ReportController extends Controller
     {
         $report->load('reportable', 'reporter');
 
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('View Report');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('View Report');
 
         $postPreview = null;
         if ($report->reportable_type === Post::class) {

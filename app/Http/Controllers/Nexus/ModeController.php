@@ -20,7 +20,7 @@ class ModeController extends Controller
             $request->user()->id,
             'Updating Default Theme',
         );
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Default Theme');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Default Theme');
 
         return view(
             'nexus.admin.modes.index',
