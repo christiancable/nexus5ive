@@ -30,8 +30,8 @@ function openTopicEditTab(Topic $topic): mixed
 {
     return visit('/section/'.$topic->section_id)
         ->click('#cog-menu-toggle')
-        ->click("ul.cog-menu:has(+ #topic-{$topic->id}-tabContent) .dropdown-toggle")
-        ->click("#edit-{$topic->id}-tab");
+        ->click("#topic-{$topic->id} .dropdown-toggle")
+        ->click("#topic-{$topic->id}-tab-edit");
 }
 
 test('a section moderator who is not an admin can rename a topic', function () {
@@ -40,8 +40,8 @@ test('a section moderator who is not an admin can rename a topic', function () {
     $formName = "topicUpdate{$this->topic->id}";
 
     openTopicEditTab($this->topic)
-        ->fill("#edit-{$this->topic->id} [name=\"{$formName}[title]\"]", 'Renamed by the moderator')
-        ->click("#edit-{$this->topic->id} button.btn-success[type=submit]")
+        ->fill("#topic-{$this->topic->id}-edit [name=\"{$formName}[title]\"]", 'Renamed by the moderator')
+        ->click("#topic-{$this->topic->id}-edit button.btn-success[type=submit]")
         ->assertPathIs('/section/'.$this->section->id)
         ->assertSee('Renamed by the moderator')
         ->assertDontSee('Server Error');
@@ -60,8 +60,8 @@ test('a section moderator who is not an admin can make a topic sticky', function
     $formName = "topicUpdate{$this->topic->id}";
 
     openTopicEditTab($this->topic)
-        ->check("#edit-{$this->topic->id} [id=\"{$formName}[sticky]\"]")
-        ->click("#edit-{$this->topic->id} button.btn-success[type=submit]")
+        ->check("#topic-{$this->topic->id}-edit [id=\"{$formName}[sticky]\"]")
+        ->click("#topic-{$this->topic->id}-edit button.btn-success[type=submit]")
         ->assertPathIs('/section/'.$this->section->id)
         ->assertDontSee('Server Error');
 
@@ -76,8 +76,8 @@ test('an admin who does not moderate the section can rename a topic in it', func
     $formName = "topicUpdate{$this->topic->id}";
 
     openTopicEditTab($this->topic)
-        ->fill("#edit-{$this->topic->id} [name=\"{$formName}[title]\"]", 'Renamed by an admin')
-        ->click("#edit-{$this->topic->id} button.btn-success[type=submit]")
+        ->fill("#topic-{$this->topic->id}-edit [name=\"{$formName}[title]\"]", 'Renamed by an admin')
+        ->click("#topic-{$this->topic->id}-edit button.btn-success[type=submit]")
         ->assertPathIs('/section/'.$this->section->id)
         ->assertSee('Renamed by an admin')
         ->assertDontSee('Server Error');

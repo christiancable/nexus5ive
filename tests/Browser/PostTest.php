@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Nexus\TopicController;
+use App\Models\Post;
 use App\Models\Section;
 use App\Models\Topic;
 use App\Models\User;
@@ -134,4 +135,26 @@ test('in archive mode a topic shows the archive message and no reply box', funct
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
         ->assertSee(strip_tags(__('nexus.topic.closed.archive')))
         ->assertDontSee('Add Comment');
+});
+
+test('author can edit their newest post from its cog menu', function () {
+    config(['nexus.recent_edit' => 300]);
+    $post = Post::factory()->create([
+        'topic_id' => $this->topic->id,
+        'user_id' => $this->normalUser->id,
+        'title' => 'Typo',
+        'text' => 'speling mistake',
+        'time' => now(),
+    ]);
+
+    actingAs($this->normalUser);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-edit")
+        ->fill("#post-{$post->id}-edit textarea[name=\"form[{$post->id}][text]\"]", 'spelling fixed')
+        ->click("#post-{$post->id}-edit button[type=submit]")
+        ->assertSee('spelling fixed');
+
+    expect($post->fresh()->text)->toBe('spelling fixed');
 });
