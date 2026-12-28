@@ -16,11 +16,7 @@ class ActivityController extends Controller
      */
     public function index(Request $request): View
     {
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Checking out <em>who else is online</em>',
-            route('here.index')
-        );
+        ActivityHelper::recordActivity($request->user(), 'Checking out', 'who else is online', route('here.index'));
         $activities = ActivityHelper::recentActivities();
         $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Who is Online');
 

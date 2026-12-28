@@ -68,11 +68,7 @@ class SectionController extends Controller
         // load some counts too
         $section->loadCount('sections');
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            "Browsing <em>{$section->title}</em>",
-            route('section.show', ['section' => $section->id])
-        );
+        ActivityHelper::recordActivity($request->user(), 'Browsing', $section->title, route('section.show', ['section' => $section->id]));
 
         // if the user can moderate the section then they could potentially update subsections
         // moderators and admins can edit this section's topics and sub sections, and move them elsewhere
@@ -157,11 +153,7 @@ class SectionController extends Controller
         $topics = TopicHelper::recentTopics();
         $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility($heading);
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Viewing <em>Latest posts</em>',
-            route('latest')
-        );
+        ActivityHelper::recordActivity($request->user(), 'Viewing', 'Latest posts', route('latest'));
 
         return view('nexus.topics.unread', compact('topics', 'breadcrumbs'));
     }

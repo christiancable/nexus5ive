@@ -31,11 +31,7 @@ class ChatController extends Controller
             }
         }
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Chat',
-            route('chat.index')
-        );
+        ActivityHelper::recordActivity($request->user(), 'Chat', route: route('chat.index'));
 
         return view('nexus.chat.index', compact('breadcrumbs', 'selectedUser'));
     }

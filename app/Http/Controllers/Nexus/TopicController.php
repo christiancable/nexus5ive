@@ -63,11 +63,7 @@ class TopicController extends Controller
 
         ViewHelper::updateReadProgress($request->user(), $topic);
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            "Reading <em>{$topic->title}</em>",
-            route('topic.show', ['topic' => $topic->id])
-        );
+        ActivityHelper::recordActivity($request->user(), 'Reading', $topic->title, route('topic.show', ['topic' => $topic->id]));
 
         // if replying then include a copy of what we are replying to
         $replyingTo = null;
