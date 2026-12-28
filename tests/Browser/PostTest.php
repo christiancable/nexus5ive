@@ -88,3 +88,22 @@ test('user cannot post empty post in topic', function () {
         ->press('Add Comment')
         ->assertSeeIn('.alert-danger', strip_tags(__('nexus.validation.post.empty')));
 });
+
+test('user can preview and post after an empty post is rejected', function () {
+    $text = 'second time lucky';
+
+    actingAs($this->normalUser);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->press('Add Comment')
+        ->assertSee('┻━┻')
+        ->type('text', $text)
+        ->click('#preview-tab')
+        ->assertSeeIn('#postPreview', $text)
+        ->click('#compose-tab')
+        ->press('Add Comment')
+        ->assertSee($text)
+        ->assertDontSee('┻━┻');
+
+    expect($this->topic->posts()->where('text', $text)->exists())->toBeTrue();
+});

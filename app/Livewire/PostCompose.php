@@ -20,13 +20,16 @@ class PostCompose extends Component
     #[Validate('required')]
     public $text = '';
 
+    public const TAB_COMPOSE = 'compose';
+
+    public const TAB_PREVIEW = 'preview';
+
     public $postPreview = '';
 
-    public $previewActive = false;
-
-    public $composeActive = true;
-
-    public $buttonActive = true;
+    /**
+     * Which tab is showing: TAB_COMPOSE or TAB_PREVIEW.
+     */
+    public string $tab = self::TAB_COMPOSE;
 
     public $topic;
 
@@ -60,8 +63,6 @@ class PostCompose extends Component
 
     public function save(Request $request)
     {
-        $this->buttonActive = false;
-
         if ($request->user()->cannot('create', [Post::class, $this->topic])) {
             abort(403);
         }
@@ -92,14 +93,12 @@ class PostCompose extends Component
 
     public function showCompose(): void
     {
-        $this->previewActive = false;
-        $this->composeActive = true;
+        $this->tab = self::TAB_COMPOSE;
     }
 
     public function showPreview(): void
     {
         $this->postPreview = NxCodeHelper::nxDecode($this->text);
-        $this->previewActive = true;
-        $this->composeActive = false;
+        $this->tab = self::TAB_PREVIEW;
     }
 }
