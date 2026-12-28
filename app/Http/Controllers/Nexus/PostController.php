@@ -16,10 +16,6 @@ class PostController extends Controller
      */
     public function update(UpdatePost $request, Post $post): RedirectResponse
     {
-        if ($request->user()->cannot('update', $post)) {
-            abort(403);
-        }
-
         $input = $request->validated();
         $updatedPost = $input['form']["$post->id"];
         $updatedPost['update_user_id'] = $request->user()->id;

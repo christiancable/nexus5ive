@@ -9,13 +9,17 @@
 @endsection
 
 @section('content')
+    @php
+        // section moderators and admins see the moderation controls
+        $moderator = Auth::user()->canModerate($topic->section);
+    @endphp
     <div class="container">
 
         <x-heading :heading="$topic->title" :lead="$topic->intro" />
 
         <section class="d-flex flex-row-reverse justify-content-between">
             @include('nexus.topics._subscribe', compact('topic', 'unsubscribed'))
-            @if ($topic->section->moderator->id === Auth::user()->id)
+            @if ($moderator)
                 @include('nexus.shared._editToggle')
             @endif
         </section>
@@ -60,7 +64,7 @@
 
             @forelse($postsArray as $post)
                 <?php $allowDelete = true; ?>
-                @if ($topic->section->moderator->id === Auth::user()->id)
+                @if ($moderator)
                     @include('nexus.post._moderate', compact('post', 'readProgress'))
                 @else
                     {{-- if we are on the last post and we are the author and it is recent then display the moderate view so a user can edit their post --}}

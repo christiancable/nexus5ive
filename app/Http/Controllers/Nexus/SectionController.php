@@ -23,12 +23,6 @@ class SectionController extends Controller
      */
     public function store(StoreSection $request): RedirectResponse
     {
-        $parentSection = Section::findOrFail(request('parent_id'));
-
-        if ($request->user()->cannot('create', $parentSection)) {
-            abort(403);
-        }
-
         $section = Section::create([
             'user_id' => $request->user()->id,
             'parent_id' => request('parent_id'),
@@ -81,21 +75,18 @@ class SectionController extends Controller
         );
 
         // if the user can moderate the section then they could potentially update subsections
-        if ($section->moderator->id === $request->user()->id) {
+        // moderators and admins can edit this section's topics and sub sections, and move them elsewhere
+        if ($request->user()->canModerate($section)) {
             $potentialModerators = User::verified()->orderBy('username')->get(['id', 'username'])->pluck('username', 'id')->toArray();
-            $moderatedSections = $request->user()
-                ->sections()
-                ->select('title', 'id')
-                ->get()
-                ->pluck('title', 'id')
-                ->toArray();
+            $moveDestinations = $request->user()->sectionsToMoveInto();
         } else {
             $potentialModerators = [];
-            $moderatedSections = [];
+            $moveDestinations = collect();
         }
+        $moderatedSections = $moveDestinations->pluck('title', 'id')->toArray();
         $breadcrumbs = BreadcrumbHelper::breadcrumbForSection($section);
 
-        return view('nexus.sections.index', compact('section', 'topics', 'breadcrumbs', 'potentialModerators', 'moderatedSections'));
+        return view('nexus.sections.index', compact('section', 'topics', 'breadcrumbs', 'potentialModerators', 'moderatedSections', 'moveDestinations'));
     }
 
     /**
@@ -103,11 +94,6 @@ class SectionController extends Controller
      */
     public function update(UpdateSection $request, Section $section): RedirectResponse
     {
-        // can user update the details?
-        if ($request->user()->cannot('update', $section)) {
-            abort(403);
-        }
-
         $formName = "section{$section->id}";
         $updatedSectionDetails = [
             'id' => $section->id,

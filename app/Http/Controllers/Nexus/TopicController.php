@@ -30,7 +30,7 @@ class TopicController extends Controller
 
         // If the user is not the section moderator, create an initial post
         $section = Section::findOrFail($topic->section_id);
-        if ($request->user()->id !== $section->moderator->id && ! $request->user()->administrator) {
+        if (! $request->user()->canModerate($section)) {
             Post::create([
                 'title' => $topic->title,
                 'text' => $topic->intro,

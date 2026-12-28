@@ -272,6 +272,27 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->administrator == true;
     }
 
+    /**
+     * Admins can moderate every section; everyone else only the sections they moderate.
+     */
+    public function canModerate(Section $section): bool
+    {
+        return $this->isAdmin() || (int) $section->user_id === (int) $this->id;
+    }
+
+    /**
+     * Sections this user can move topics and sections into:
+     * every section for admins, otherwise the sections they moderate.
+     *
+     * @return Collection<int, Section>
+     */
+    public function sectionsToMoveInto(): Collection
+    {
+        $query = $this->isAdmin() ? Section::query() : $this->sections();
+
+        return $query->orderBy('title')->get(['id', 'title']);
+    }
+
     public function isGuest(): bool
     {
         return $this->is_guest === true;
