@@ -1,20 +1,24 @@
+@php
+    $composing = $tab === \App\Livewire\PostCompose::TAB_COMPOSE;
+@endphp
+{{-- Livewire disables the submit buttons while the post is being sent --}}
 <form method="POST" wire:submit.prevent="save">
     <!-- Nav tabs -->
     <ul class="nav nav-tabs mb-3" id="myTab" role="tablist">
         <li class="nav-item">
-            <a class="nav-link @if($composeActive) active @endif" id="compose-tab"  href="#postEdit" role="tab"
-                aria-controls="home" aria-selected="true" wire:click="showCompose">Compose</a>
+            <a @class(['nav-link', 'active' => $composing]) id="compose-tab" href="#postEdit" role="tab"
+                aria-controls="postEdit" aria-selected="{{ $composing ? 'true' : 'false' }}" wire:click="showCompose">Compose</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link @if($previewActive) active @endif" id="profile-tab"  href="#postPreview" role="tab"
-                aria-controls="profile" aria-selected="false" wire:click="showPreview">Preview</a>
+            <a @class(['nav-link', 'active' => ! $composing]) id="preview-tab" href="#postPreview" role="tab"
+                aria-controls="postPreview" aria-selected="{{ $composing ? 'false' : 'true' }}" wire:click="showPreview">Preview</a>
         </li>
     </ul>
 
     <!-- Tab panes -->
     <div class="tab-content">
         
-        <div role="tabpanel" class="tab-pane @if($composeActive) active @endif" id="postEdit">
+        <div role="tabpanel" @class(['tab-pane', 'active' => $composing]) id="postEdit">
             <div class="mb-3">
                 <input class="form-control" placeholder="Subject" id="title" name="title" type="text" wire:model="title" />
             </div>
@@ -39,7 +43,7 @@
         </div>
 
 
-        <div role="tabpanel" class="tab-pane @if($previewActive) active @endif" id="postPreview">
+        <div role="tabpanel" @class(['tab-pane', 'active' => ! $composing]) id="postPreview">
             <div class="card mb-3">
                 <div class="card-body">
                     <p class="card-text">
@@ -54,9 +58,7 @@
     <!-- buttons and help - medium screens and above -->
     <div class="d-none d-md-flex justify-content-between">
         <div class="mb-3">
-            <input dusk="addCommentBtn" class="btn btn-primary form-control" type="submit" value="Add Comment"
-                @if (!$buttonActive) disabled @endif
-                 />
+            <input dusk="addCommentBtn" class="btn btn-primary form-control" type="submit" value="Add Comment" />
         </div>
 
         <a tabindex="0" class="small text-muted" role="button" data-bs-html="true" data-bs-placement="left"
@@ -68,9 +70,7 @@
     <!-- buttons and help - below medium screens -->
     <div class="d-md-none">
         <div class="mb-3">
-            <input class="btn btn-primary form-control" type="submit" value="Add Comment"
-                @if (!$buttonActive) disabled @endif
-                />
+            <input class="btn btn-primary form-control" type="submit" value="Add Comment" />
         </div>
     </div>
 

@@ -50,4 +50,57 @@ class PostComposeTest extends TestCase
         $this->assertStringContainsString('> original message', $text);
         $this->assertStringContainsString('@alice', $text);
     }
+
+    #[Test]
+    public function a_failed_submit_leaves_the_buttons_enabled(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(PostCompose::class, ['topic' => $this->topic])
+            ->set('text', '')
+            ->call('save')
+            ->assertHasErrors(['text' => 'required'])
+            ->assertSeeHtml('type="submit"')
+            ->assertDontSeeHtml('disabled');
+    }
+
+    #[Test]
+    public function the_user_can_submit_again_after_fixing_a_failed_post(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(PostCompose::class, ['topic' => $this->topic])
+            ->call('save')
+            ->assertHasErrors(['text'])
+            ->set('text', 'Second attempt')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('posts', ['topic_id' => $this->topic->id, 'text' => 'Second attempt']);
+    }
+
+    #[Test]
+    public function compose_is_the_tab_shown_first(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(PostCompose::class, ['topic' => $this->topic])
+            ->assertSet('tab', PostCompose::TAB_COMPOSE)
+            ->assertSeeHtml('class="nav-link active" id="compose-tab"')
+            ->assertSeeHtml('class="nav-link" id="preview-tab"');
+    }
+
+    #[Test]
+    public function switching_tabs_shows_one_tab_at_a_time(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(PostCompose::class, ['topic' => $this->topic])
+            ->set('text', '**bold**')
+            ->call('showPreview')
+            ->assertSet('tab', PostCompose::TAB_PREVIEW)
+            ->assertSeeHtml('class="nav-link" id="compose-tab"')
+            ->assertSeeHtml('class="nav-link active" id="preview-tab"')
+            ->assertSeeHtml('<strong>bold</strong>')
+            ->call('showCompose')
+            ->assertSet('tab', PostCompose::TAB_COMPOSE)
+            ->assertSeeHtml('class="nav-link active" id="compose-tab"');
+    }
 }
