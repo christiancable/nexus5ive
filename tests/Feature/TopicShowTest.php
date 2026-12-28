@@ -6,7 +6,9 @@ use App\Models\Post;
 use App\Models\Section;
 use App\Models\Topic;
 use App\Models\User;
+use App\Models\View;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -58,5 +60,33 @@ class TopicShowTest extends TestCase
             ->assertOk()
             ->assertSee('<span class="fs-6">', false)
             ->assertSee('Welcome to the topic');
+    }
+
+    #[Test]
+    public function showing_a_topic_works_out_its_latest_post_time_once(): void
+    {
+        $topic = Topic::factory()->create(['section_id' => $this->section->id]);
+        Post::factory()->count(3)->create(['topic_id' => $topic->id, 'user_id' => $this->user->id]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->user)->get(route('topic.show', ['topic' => $topic->id]))->assertOk();
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        $latestPostTimeQueries = $queries->filter(fn (string $sql) => str_contains($sql, 'order by `time` desc limit 1'));
+        $this->assertCount(1, $latestPostTimeQueries, $latestPostTimeQueries->implode("\n"));
+    }
+
+    #[Test]
+    public function the_view_record_gets_the_latest_post_time(): void
+    {
+        $topic = Topic::factory()->create(['section_id' => $this->section->id]);
+        Post::factory()->create(['topic_id' => $topic->id, 'user_id' => $this->user->id, 'time' => now()->subDay()]);
+        $latest = Post::factory()->create(['topic_id' => $topic->id, 'user_id' => $this->user->id, 'time' => now()->startOfSecond()]);
+
+        $this->actingAs($this->user)->get(route('topic.show', ['topic' => $topic->id]))->assertOk();
+
+        $this->assertEquals($latest->time, View::where('user_id', $this->user->id)->where('topic_id', $topic->id)->sole()->latest_view_date);
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Topic;
 use App\Models\User;
 use App\Models\View;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -64,5 +65,67 @@ class LeapTest extends TestCase
         $this->actingAs($this->user)
             ->get(route('leap'))
             ->assertSessionHas('headerAlert', fn (array $alert) => str_contains($alert['body'], 'No updated topics found'));
+    }
+
+    #[Test]
+    public function leap_does_not_count_a_topic_with_only_undated_posts_as_new(): void
+    {
+        // GIVEN the user subscribed while the topic had only undated posts, so there is no read date
+        Post::factory()->create(['topic_id' => $this->topic->id, 'user_id' => $this->user->id, 'time' => null]);
+        ViewHelper::subscribeToTopic($this->user, $this->topic);
+
+        // THEN there is nothing new to leap to
+        $this->actingAs($this->user)
+            ->get(route('leap'))
+            ->assertSessionHas('headerAlert', fn (array $alert) => str_contains($alert['body'], 'No updated topics found'));
+    }
+
+    #[Test]
+    public function leap_takes_the_same_number_of_queries_however_many_topics_are_subscribed(): void
+    {
+        $countQueries = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($this->user)->get(route('leap'))->assertRedirect();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $count;
+        };
+
+        $subscribeToReadTopic = function (): void {
+            $topic = Topic::factory()->create(['section_id' => $this->home->id]);
+            Post::factory()->create(['topic_id' => $topic->id, 'user_id' => $this->user->id, 'time' => now()->subDay()]);
+            ViewHelper::subscribeToTopic($this->user, $topic);
+        };
+
+        $subscribeToReadTopic();
+        $withOne = $countQueries();
+
+        foreach (range(1, 10) as $i) {
+            $subscribeToReadTopic();
+        }
+        $withEleven = $countQueries();
+
+        $this->assertSame($withOne, $withEleven);
+    }
+
+    #[Test]
+    public function leap_goes_to_the_section_of_the_updated_topic(): void
+    {
+        $other = Section::factory()->for($this->user, 'moderator')->create(['parent_id' => $this->home->id]);
+        $read = Topic::factory()->create(['section_id' => $this->home->id]);
+        Post::factory()->create(['topic_id' => $read->id, 'user_id' => $this->user->id, 'time' => now()->subDay()]);
+        ViewHelper::subscribeToTopic($this->user, $read);
+
+        $updated = Topic::factory()->create(['section_id' => $other->id, 'title' => 'Updated topic']);
+        Post::factory()->create(['topic_id' => $updated->id, 'user_id' => $this->user->id, 'time' => now()->subDay()]);
+        ViewHelper::subscribeToTopic($this->user, $updated);
+        Post::factory()->create(['topic_id' => $updated->id, 'user_id' => $this->user->id, 'time' => now()]);
+
+        $this->actingAs($this->user)
+            ->get(route('leap'))
+            ->assertRedirect(route('section.show', ['section' => $other->id]))
+            ->assertSessionHas('headerAlert', fn (array $alert) => str_contains($alert['body'], 'Updated topic'));
     }
 }
