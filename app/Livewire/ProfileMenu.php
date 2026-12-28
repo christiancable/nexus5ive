@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Models\Report;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -35,17 +34,12 @@ class ProfileMenu extends Component
 
     public function fetchNotifications(): void
     {
-        $this->sectionsCount = count($this->user->sections);
+        $this->sectionsCount = $this->user->sections()->count();
         $this->commentsCount = $this->user->newCommentCount();
         $this->messagesCount = $this->user->unreadChatCount();
-        $this->notificationCount = $this->commentsCount + $this->messagesCount;
+        $this->reportsCount = $this->user->openReportCount();
+        $this->notificationCount = $this->commentsCount + $this->messagesCount + $this->reportsCount;
         $this->unreadChats = $this->user->unreadChats()->get();
-
-        // administrator see a count of open moderation reports with their notifications
-        if ($this->user->isAdmin()) {
-            $this->reportsCount = Report::open()->count();
-            $this->notificationCount += $this->reportsCount;
-        }
     }
 
     public function render(): View
