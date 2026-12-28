@@ -52,6 +52,38 @@ vendor/bin/phpstan analyse
 
 **Controllers** are RESTful and located in `app/Http/Controllers/Nexus/`.
 
+### State: one explicit definition, not scattered flags
+
+When a record can be in several states, or a rule decides what a user may do, define the states and rules once, and name them. Don't rebuild them from booleans and date comparisons in each controller, view or Livewire component. Before writing a condition, look for an existing one below and use or extend it.
+
+- **Read state:** `App\Enums\TopicReadStatus` (`NeverRead`, `Read`, `NewPosts`, `Unsubscribed`) is the only definition of "has new posts". Topic listings, the topic page and Next (leap) all use `TopicReadStatus::for($view, $latestPostTime)`.
+- **Rules as named methods on the model:**
+  - `Post::isEditableByAuthor($user)`: the author's edit window.
+  - `User::canModerate($section)`: admins moderate every section.
+  - `User::sectionsToMoveInto()`.
+  - `Section::home()`: the top-level section. Never use `Section::first()`.
+  - `User::notificationCount()` and the related badge counts.
+  - Policies and Blade both call these methods instead of repeating the condition.
+- **Mode-wide rules live in the gate:** the archive-mode deny list is `AppServiceProvider::ARCHIVE_MODE_DENIED_ABILITIES`, applied in `Gate::before`. Views check `@can`, not the mode.
+- **Livewire UI state** is one named property with constants, not a set of booleans. For example, `PostCompose::$tab` holds `TAB_COMPOSE` or `TAB_PREVIEW`.
+- **Changes that touch several rows happen in one transaction, behind one method:** `Mode::activate()`, `Topic::unstickOtherTopicsInSection()` (called inside the update transaction), `ChatHelper::sendMessage()`.
+- **Soft-delete cascades and restores go through `SoftDeleteCascade` and `RestoreHelper`.** Children share their parent's `deleted_at`, so a restore brings back exactly what was deleted with it.
+
+### Remove duplication by reusing the shared piece
+
+When the same logic or markup turns up a second time, move it into one place and make every caller use it. Check for an existing one first:
+
+- **Authorization belongs in the Form Request's `authorize()`** (using the route-bound model, `$this->route('topic')`), and in policies. Don't repeat checks in controllers.
+- **Inline edit forms** (topic, section, post) use the `InlineEditForm` request trait, which provides per-record field paths and error bags, plus `$request->fields()`.
+- **View/Edit tabs** use the `<x-moderate-tabs>` component.
+- **Breadcrumbs** come from `BreadcrumbHelper`'s `breadcrumbFor*` methods, built from one trail builder.
+- **Activity tracking:** call `ActivityHelper::recordActivity($user, $action, $subject, $route)`. Pass plain text; it escapes the text itself. Never build HTML for it, because Who is Online prints it raw.
+- **The search menu tree:** read it through `TreeHelper::cached()` and rebuild it with `TreeHelper::rebuild()`.
+- **A topic's latest post time:** add `Topic::withLatestPostTime()` to a query that loads many topics, rather than calling `most_recent_post_time` once per topic.
+- **Tests:** use factory states rather than hand-written overrides. For example, `Section::factory()->home()` for a top-level section.
+
+Leave alone duplication that only looks alike. If the setups really differ (different users, names or data), a shared abstraction just moves the differences into parameters. Keep each refactor PR to one kind of duplication, and give it a test that pins the behaviour before and after.
+
 ## Configuration
 
 BBS-specific settings are in `config/nexus.php`. Key env vars:
