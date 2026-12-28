@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Models;
 
+use App\Enums\ReportStatus;
 use App\Models\Post;
 use App\Models\Report;
 use App\Models\Section;
@@ -38,7 +39,7 @@ class ReportModelTest extends TestCase
         $open = Report::open()->get();
 
         $this->assertCount(2, $open);
-        $this->assertTrue($open->every(fn ($r) => $r->status !== 'closed'));
+        $this->assertTrue($open->every(fn ($r) => $r->status !== ReportStatus::Closed));
     }
 
     #[Test]
@@ -50,7 +51,7 @@ class ReportModelTest extends TestCase
         $closed = Report::closed()->get();
 
         $this->assertCount(1, $closed);
-        $this->assertEquals('closed', $closed->first()->status);
+        $this->assertSame(ReportStatus::Closed, $closed->first()->status);
     }
 
     private function reportWithStatus(string $status): Report
@@ -80,9 +81,12 @@ class ReportModelTest extends TestCase
     }
 
     #[Test]
-    public function status_badge_class_returns_default_for_unknown_status(): void
+    public function an_unknown_status_cannot_be_set(): void
     {
-        $this->assertEquals('bg-light text-dark', $this->reportWithStatus('anything_else')->status_badge_class);
+        // status is cast to ReportStatus, so there is no "unknown" badge or label to fall back to
+        $this->expectException(\ValueError::class);
+
+        $this->reportWithStatus('anything_else');
     }
 
     #[Test]
@@ -91,7 +95,6 @@ class ReportModelTest extends TestCase
         $this->assertEquals('New', $this->reportWithStatus('new')->status_label);
         $this->assertEquals('Under Review', $this->reportWithStatus('under_review')->status_label);
         $this->assertEquals('Closed', $this->reportWithStatus('closed')->status_label);
-        $this->assertEquals('Unknown', $this->reportWithStatus('bogus')->status_label);
     }
 
     #[Test]
