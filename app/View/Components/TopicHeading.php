@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Enums\TopicReadStatus;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -18,22 +19,14 @@ class TopicHeading extends Component
     public function __construct(
         public string $title,
         public string $link,
-        public array $status,
+        public TopicReadStatus $status,
     ) {
-        // set the icon and colour based on the topic status
-        $this->textClass = 'text-primary';
-        $this->icon = 'default';
-
-        if ($status['unsubscribed'] ?? false) {
-            $this->icon = 'unsubscribed';
-            $this->textClass = 'text-muted';
-        } elseif ($status['new_posts'] ?? false) {
-            $this->icon = 'new_posts';
-            $this->textClass = 'text-danger';
-        } elseif ($status['never_read'] ?? false) {
-            $this->icon = 'never_read';
-            $this->textClass = 'text-success';
-        }
+        [$this->icon, $this->textClass] = match ($status) {
+            TopicReadStatus::Unsubscribed => ['unsubscribed', 'text-muted'],
+            TopicReadStatus::NewPosts => ['new_posts', 'text-danger'],
+            TopicReadStatus::NeverRead => ['never_read', 'text-success'],
+            TopicReadStatus::Read => ['default', 'text-primary'],
+        };
     }
 
     /**

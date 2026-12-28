@@ -1,5 +1,5 @@
 <?php
-$status = \App\Helpers\ViewHelper::getTopicStatus(Auth::user(), $topic);
+$status = \App\Helpers\ViewHelper::topicStatus(Auth::user(), $topic);
 $topicLink = action('App\Http\Controllers\Nexus\TopicController@show', ['topic' => $topic->id]);
 ?>
 

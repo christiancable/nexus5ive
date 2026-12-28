@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Nexus;
 
+use App\Enums\TopicReadStatus;
 use App\Helpers\ActivityHelper;
 use App\Helpers\BreadcrumbHelper;
 use App\Helpers\FlashHelper;
@@ -189,11 +190,8 @@ class SectionController extends Controller
             ->where('user_id', $request->user()->id)
             ->get();
 
-        $updatedView = $views->first(function ($view) {
-            $postTime = $view->topic->most_recent_post_time;
-
-            return $postTime && $view->latest_view_date->timestamp != $postTime->timestamp;
-        });
+        $updatedView = $views->first(fn (View $view) => $view->topic !== null
+            && TopicReadStatus::for($view, $view->topic->most_recent_post_time) === TopicReadStatus::NewPosts);
 
         if ($updatedView != null) {
             $destinationTopic = $updatedView->topic;

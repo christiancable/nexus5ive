@@ -58,8 +58,7 @@ class TopicController extends Controller
         $readProgress = ViewHelper::getReadProgress($request->user(), $topic);
 
         // get the subscription status
-        $topicStatus = ViewHelper::getTopicStatus($request->user(), $topic);
-        $unsubscribed = $topicStatus['unsubscribed'];
+        $unsubscribed = ! ViewHelper::topicStatus($request->user(), $topic)->isSubscribed();
 
         ViewHelper::updateReadProgress($request->user(), $topic);
 

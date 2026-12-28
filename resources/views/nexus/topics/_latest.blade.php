@@ -1,5 +1,5 @@
 <?php
-$status = \App\Helpers\ViewHelper::getTopicStatus(Auth::user(), $topic);
+$status = \App\Helpers\ViewHelper::topicStatus(Auth::user(), $topic);
 
 // author display
 $authorUrl = action('App\Http\Controllers\Nexus\UserController@show', ['user' => $topic->most_recent_post->author->username]);
@@ -38,7 +38,7 @@ $topicLink = action('App\Http\Controllers\Nexus\TopicController@show', ['topic' 
             <a href="{{$sectionLink}}">{{$topic->section->title}}</a>
         </small>
         </div>
-        @if($status['unsubscribed'] != true)
+        @if($status->isSubscribed())
             <div class="card-body">
                     <p class="card-text text-muted">
                         <em>{!! substr(strip_tags(App\Helpers\NxCodeHelper::nxDecode($unspoiled)), 0, 140) !!}</em>&hellip;
