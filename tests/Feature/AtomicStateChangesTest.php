@@ -92,7 +92,7 @@ class AtomicStateChangesTest extends TestCase
     private function sectionWithStickyTopic(): array
     {
         $moderator = User::factory()->create();
-        $section = Section::factory()->for($moderator, 'moderator')->create(['parent_id' => null]);
+        $section = Section::factory()->for($moderator, 'moderator')->home()->create();
         $sticky = Topic::factory()->create(['section_id' => $section->id, 'sticky' => true]);
         $other = Topic::factory()->create(['section_id' => $section->id, 'sticky' => false]);
 

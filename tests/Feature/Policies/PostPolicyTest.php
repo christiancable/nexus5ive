@@ -38,7 +38,7 @@ class PostPolicyTest extends TestCase
         $this->author = User::factory()->forTheme()->create();
         $this->unrelatedUser = User::factory()->forTheme()->create();
 
-        $home = Section::factory()->for($this->admin, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($this->admin, 'moderator')->home()->create();
         $section = Section::factory()->for($this->moderator, 'moderator')->for($home, 'parent')->create();
         $this->topic = Topic::factory()->for($section)->create(['readonly' => false]);
         $this->readonlyTopic = Topic::factory()->for($section)->create(['readonly' => true]);

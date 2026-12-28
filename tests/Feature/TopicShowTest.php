@@ -26,7 +26,7 @@ class TopicShowTest extends TestCase
 
         $this->section = Section::factory()
             ->for($this->user, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
     }
 
     #[Test]

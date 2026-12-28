@@ -27,7 +27,7 @@ class LeapTest extends TestCase
         parent::setUp();
 
         $this->user = User::factory()->create();
-        $this->home = Section::factory()->for($this->user, 'moderator')->create(['parent_id' => null]);
+        $this->home = Section::factory()->for($this->user, 'moderator')->home()->create();
         $this->topic = Topic::factory()->create(['section_id' => $this->home->id]);
     }
 

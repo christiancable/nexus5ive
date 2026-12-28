@@ -23,7 +23,7 @@ class ReportModelTest extends TestCase
         parent::setUp();
 
         $owner = User::factory()->forTheme()->create();
-        $home = Section::factory()->for($owner, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($owner, 'moderator')->home()->create();
         $section = Section::factory()->for($owner, 'moderator')->for($home, 'parent')->create();
         $topic = Topic::factory()->for($section)->create();
         $this->post = Post::factory()->for($topic)->for($owner, 'author')->create();

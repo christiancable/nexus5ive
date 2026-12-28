@@ -31,7 +31,7 @@ class InlineEditFormTest extends TestCase
         parent::setUp();
 
         $this->moderator = User::factory()->create(['administrator' => false]);
-        $this->home = Section::factory()->for($this->moderator, 'moderator')->create(['parent_id' => null]);
+        $this->home = Section::factory()->for($this->moderator, 'moderator')->home()->create();
         $this->section = Section::factory()->for($this->moderator, 'moderator')->for($this->home, 'parent')->create();
         $this->subSection = Section::factory()->for($this->moderator, 'moderator')->for($this->section, 'parent')->create();
     }

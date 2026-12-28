@@ -27,7 +27,7 @@ class MentionStorageTest extends TestCase
         parent::setUp();
 
         $this->user = User::factory()->create();
-        $section = Section::factory()->for($this->user, 'moderator')->create(['parent_id' => null]);
+        $section = Section::factory()->for($this->user, 'moderator')->home()->create();
         $topic = Topic::factory()->create(['section_id' => $section->id]);
         $this->post = Post::factory()->create(['topic_id' => $topic->id, 'user_id' => $this->user->id, 'time' => now()]);
     }

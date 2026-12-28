@@ -6,9 +6,7 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
     $this->sysop = User::factory()->create();
-    $home = Section::factory()->for($this->sysop, 'moderator')->create([
-        'parent_id' => null,
-    ]);
+    $home = Section::factory()->for($this->sysop, 'moderator')->home()->create();
 
     $this->moderator = User::factory()->create();
     Section::factory()

@@ -29,7 +29,7 @@ class ViewHelperTest extends TestCase
         parent::setUp();
         $this->faker = Factory::create();
         $this->sysop = User::factory()->create();
-        $this->home = Section::factory()->for($this->sysop, 'moderator')->create(['parent_id' => null]);
+        $this->home = Section::factory()->for($this->sysop, 'moderator')->home()->create();
     }
 
     #[Test]

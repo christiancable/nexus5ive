@@ -33,7 +33,7 @@ class ModerateTabsTest extends TestCase
 
         config(['nexus.recent_edit' => 300]);
         $this->moderator = User::factory()->create(['administrator' => false]);
-        $home = Section::factory()->for($this->moderator, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($this->moderator, 'moderator')->home()->create();
         $this->section = Section::factory()->for($this->moderator, 'moderator')->for($home, 'parent')->create();
         Section::factory()->count(2)->for($this->moderator, 'moderator')->for($this->section, 'parent')->create();
         $this->topic = Topic::factory()->create(['section_id' => $this->section->id, 'weight' => 0]);

@@ -41,7 +41,7 @@ class AdminModerationTest extends TestCase
         $this->moderator = User::factory()->create(['administrator' => false]);
         $this->member = User::factory()->create(['administrator' => false]);
 
-        $this->home = Section::factory()->for($this->moderator, 'moderator')->create(['parent_id' => null]);
+        $this->home = Section::factory()->for($this->moderator, 'moderator')->home()->create();
         $this->section = Section::factory()->for($this->moderator, 'moderator')->for($this->home, 'parent')->create();
         $this->subSection = Section::factory()->for($this->moderator, 'moderator')->for($this->section, 'parent')->create();
         $this->topic = Topic::factory()->create(['section_id' => $this->section->id, 'weight' => 0]);
