@@ -16,6 +16,7 @@ use App\Models\Section;
 use App\Models\Topic;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TopicController extends Controller
@@ -112,14 +113,14 @@ class TopicController extends Controller
             }
         }
 
-        $topic->update($topicDetails);
+        // saving the topic and un-sticking the others happen together, or not at all
+        DB::transaction(function () use ($topic, $topicDetails): void {
+            $topic->update($topicDetails);
 
-        // If this topic is being made sticky, remove sticky from other topics in the section
-        if ($topicDetails['sticky'] ?? false) {
-            Topic::where('section_id', $topic->section_id)
-                ->where('id', '!=', $topic->id)
-                ->update(['sticky' => false]);
-        }
+            if ($topicDetails['sticky'] ?? false) {
+                $topic->unstickOtherTopicsInSection();
+            }
+        });
 
         return redirect()->route('section.show', ['section' => $topic->section_id]);
     }
