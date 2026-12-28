@@ -83,6 +83,15 @@ class TreeHelperTest extends TestCase
     }
 
     #[Test]
+    public function a_topic_with_only_undated_posts_is_not_recent(): void
+    {
+        $topic = $this->topicWithPostAt(null);
+        Post::factory()->create(['topic_id' => $topic->id, 'user_id' => $this->user->id, 'time' => null]);
+
+        $this->assertFalse($this->entryFor($topic)['is_recent']);
+    }
+
+    #[Test]
     public function the_tree_lists_sections_then_their_topics(): void
     {
         $topic = $this->topicWithPostAt(now(), ['title' => 'Albums', 'intro' => 'What are you listening to?']);

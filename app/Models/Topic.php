@@ -85,7 +85,9 @@ class Topic extends Model
 
     /**
      * Adds latest_post_time, the time of each topic's newest post, to a topics query, so
-     * most_recent_post_time needs no query of its own for each topic.
+     * most_recent_post_time needs no query of its own for each topic. has_posts tells a topic
+     * with no posts (which falls back to created_at) from one whose posts are all undated
+     * (which has no latest post time).
      */
     public function scopeWithLatestPostTime(Builder $query): void
     {
@@ -98,6 +100,29 @@ class Topic extends Model
             ->orderByDesc('time')
             ->limit(1),
         ]);
+        $query->withExists(['posts as has_posts']);
+    }
+
+    /**
+     * Loads latest_post_time and has_posts onto this topic, as withLatestPostTime() does for
+     * a query, so the requests that need most_recent_post_time several times run its query
+     * once. Load it again after adding a post.
+     */
+    public function loadLatestPostTime(): static
+    {
+        $loaded = static::withoutGlobalScopes()
+            ->select('topics.id')
+            ->withLatestPostTime()
+            ->whereKey($this->getKey())
+            ->firstOrFail();
+
+        $this->setRawAttributes(array_merge($this->getAttributes(), [
+            'latest_post_time' => $loaded->getAttributes()['latest_post_time'],
+            'has_posts' => $loaded->getAttributes()['has_posts'],
+        ]));
+        $this->syncOriginalAttributes(['latest_post_time', 'has_posts']);
+
+        return $this;
     }
 
     /**
@@ -108,9 +133,11 @@ class Topic extends Model
     {
         // loaded already by withLatestPostTime()
         if (array_key_exists('latest_post_time', $this->attributes)) {
-            $result = $this->attributes['latest_post_time'] !== null
-                ? $this->asDateTime($this->attributes['latest_post_time'])
-                : $this->created_at;
+            if ($this->attributes['latest_post_time'] !== null) {
+                return $this->asDateTime($this->attributes['latest_post_time']);
+            }
+
+            $result = $this->attributes['has_posts'] ? null : $this->created_at;
 
             return $result instanceof Carbon ? $result : null;
         }

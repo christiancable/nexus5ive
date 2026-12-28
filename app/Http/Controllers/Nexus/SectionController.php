@@ -164,7 +164,7 @@ class SectionController extends Controller
     public function leap(Request $request): RedirectResponse
     {
         $views = View::subscribed()
-            ->with('topic')
+            ->with(['topic' => fn ($query) => $query->withLatestPostTime()])
             ->where('user_id', $request->user()->id)
             ->get();
 
