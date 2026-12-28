@@ -12,7 +12,9 @@ class UpdateTopic extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('update', Topic::class);
+        $topic = $this->route('topic');
+
+        return $topic instanceof Topic && $this->user()->can('update', $topic);
     }
 
     /**

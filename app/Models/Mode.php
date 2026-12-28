@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property-read Theme $theme
@@ -28,6 +29,18 @@ class Mode extends Model
     public function theme(): BelongsTo
     {
         return $this->belongsTo(Theme::class);
+    }
+
+    /**
+     * Makes this the one active BBS mode, deactivating any other in the same transaction.
+     */
+    public function activate(): void
+    {
+        DB::transaction(function (): void {
+            Mode::where('active', true)->whereKeyNot($this->getKey())->update(['active' => false]);
+            $this->active = true;
+            $this->save();
+        });
     }
 
     /**

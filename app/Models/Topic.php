@@ -72,6 +72,17 @@ class Topic extends Model
     }
 
     /**
+     * Only one topic per section can be sticky: un-sticks every other topic in this topic's section.
+     */
+    public function unstickOtherTopicsInSection(): void
+    {
+        Topic::where('section_id', $this->section_id)
+            ->whereKeyNot($this->getKey())
+            ->where('sticky', true)
+            ->update(['sticky' => false]);
+    }
+
+    /**
      * returns the time of the most recent post
      * if the topic has no posts then return the created time of the topic
      */
