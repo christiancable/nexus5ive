@@ -137,6 +137,7 @@ class TreeHelperTest extends TestCase
         $this->assertSame(TreeHelper::tree(), Cache::get(TreeHelper::CACHE_KEY));
 
         Livewire::actingAs($this->user)->test(SearchMenu::class)
-            ->assertSet('locations', fn ($locations) => collect($locations)->contains('id', $topic->id));
+            ->call('load')
+            ->assertSee('Cached topic');
     }
 }
