@@ -1,6 +1,7 @@
 <?php
 // section moderators and admins see the moderation controls
 $moderator = Auth::user()->canModerate($section);
+$canStartTopic = Auth::user()->can('create', [App\Models\Topic::class, $section]);
 ?>
 @extends('nexus.layouts.master')
 
@@ -16,11 +17,25 @@ $moderator = Auth::user()->canModerate($section);
 
 <div class="container">
 
+    {{-- The Edit switch and the New topic button share the row above the heading --}}
+    @if ($moderator || $canStartTopic)
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+                @if ($moderator)
+                    @include('nexus.shared._editToggle', ['label' => 'Edit'])
+                @endif
+            </div>
+            @if ($canStartTopic)
+                <button type="button" class="btn btn-outline-primary mb-3" data-bs-toggle="collapse" data-bs-target="#new-topic"
+                    aria-expanded="{{ $errors->getBag('topicCreate')->any() ? 'true' : 'false' }}" aria-controls="new-topic" data-test="new-topic-button">
+                    <x-heroicon-s-plus class="icon_mini me-1" aria-hidden="true" />New topic
+                </button>
+            @endif
+        </div>
+    @endif
+
     {{-- Section Heading --}}
     @if ($moderator)
-        <section class="d-flex flex-row justify-content-between">
-            @include('nexus.shared._editToggle', ['label' => 'Edit'])
-        </section>
         @include('nexus.section-heading._moderate', $section)
         
     @else
@@ -29,11 +44,11 @@ $moderator = Auth::user()->canModerate($section);
         </x-heading>
     @endif 
 
-    {{-- Topics - add new topic --}}
+    {{-- Topics - start a new topic --}}
     <?php unset($topic); ?>
-    @can('create', [App\Models\Topic::class, $section])
-        @include('nexus.sections._add-topic', ['section' => $section, 'isModerator' => $moderator])
-    @endcan
+    @if ($canStartTopic)
+        @include('nexus.sections._new-topic', ['section' => $section, 'isModerator' => $moderator])
+    @endif
     
 
     {{-- Topics --}}

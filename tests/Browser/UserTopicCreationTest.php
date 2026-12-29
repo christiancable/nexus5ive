@@ -37,26 +37,32 @@ test('moderator sees all topic options', function () {
     actingAs($this->moderator);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->click('[data-bs-target="#addTopicForm"]')
-        ->assertVisible('input#secret[type="checkbox"]')
-        ->assertVisible('input#readonly[type="checkbox"]')
-        ->assertVisible('select[name="weight"]');
+        ->click('[data-test="new-topic-button"]')
+        ->assertVisible('#new-topic-title')
+        ->click('Topic settings')
+        ->assertVisible('input#new-topic-readonly[type="checkbox"]')
+        ->assertVisible('input#new-topic-sticky[type="checkbox"]')
+        ->assertVisible('input#new-topic-secret[type="checkbox"]')
+        ->assertVisible('input#new-topic-weight[type="number"]')
+        ->assertSee('Only moderators can post. Use this to close a topic.');
 });
 
-test('normal user does not see add topic when disabled', function () {
+test('normal user does not see new topic when disabled', function () {
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->assertDontSee('Add New Topic');
+        ->assertMissing('[data-test="new-topic-button"]')
+        ->assertMissing('[data-test="new-topic-form"]');
 });
 
-test('normal user sees add topic when enabled', function () {
+test('normal user sees new topic when enabled', function () {
     $this->section->update(['allow_user_topics' => true]);
 
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->assertSee('Add New Topic');
+        ->assertVisible('[data-test="new-topic-button"]')
+        ->assertDontSee('Add New Topic');
 });
 
 test('normal user does not see moderator only options', function () {
@@ -65,10 +71,57 @@ test('normal user does not see moderator only options', function () {
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->click('[data-bs-target="#addTopicForm"]')
-        ->assertMissing('input[name="secret"][type="checkbox"]')
-        ->assertMissing('input[name="readonly"][type="checkbox"]')
-        ->assertMissing('select[name="weight"]');
+        ->click('[data-test="new-topic-button"]')
+        ->assertVisible('#new-topic-title')
+        ->assertDontSee('Topic settings')
+        ->assertMissing('input[name="secret"]')
+        ->assertMissing('input[name="readonly"]')
+        ->assertMissing('input[name="sticky"]')
+        ->assertMissing('input[name="weight"]');
+});
+
+test('the introduction can be previewed before starting the topic', function () {
+    actingAs($this->moderator);
+
+    visit(action([SectionController::class, 'show'], ['section' => $this->section]))
+        ->click('[data-test="new-topic-button"]')
+        ->type('intro', 'Pints worth **the walk**')
+        ->click('Preview')
+        ->assertPresent('#new-topic-intro-preview strong')
+        ->assertSeeIn('#new-topic-intro-preview', 'the walk')
+        ->click('Write')
+        ->assertVisible('#new-topic-intro');
+});
+
+test('a topic without a title comes back with the panel open and the error beside the field', function () {
+    actingAs($this->moderator);
+
+    visit(action([SectionController::class, 'show'], ['section' => $this->section]))
+        ->click('[data-test="new-topic-button"]')
+        ->type('intro', 'An intro without a title')
+        ->press('Start topic')
+        ->assertVisible('#new-topic-title.is-invalid')
+        ->assertSee('Give the topic a title: the subject to be discussed.')
+        ->assertValue('intro', 'An intro without a title');
+});
+
+test('moderator can start a pinned topic with an order', function () {
+    actingAs($this->moderator);
+
+    visit(action([SectionController::class, 'show'], ['section' => $this->section]))
+        ->click('[data-test="new-topic-button"]')
+        ->type('title', 'Pinned From The Form')
+        ->type('intro', 'Started by a moderator')
+        ->click('Topic settings')
+        ->click('label[for="new-topic-sticky"]')
+        ->clear('weight')
+        ->type('weight', '49')
+        ->press('Start topic')
+        ->assertSee('Pinned From The Form');
+
+    $topic = Topic::where('title', 'Pinned From The Form')->firstOrFail();
+    expect($topic->sticky)->toBeTrue();
+    expect($topic->weight)->toBe(49);
 });
 
 test('normal user can create topic', function () {
@@ -77,10 +130,10 @@ test('normal user can create topic', function () {
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->click('[data-bs-target="#addTopicForm"]')
+        ->click('[data-test="new-topic-button"]')
         ->type('title', 'My New Topic')
         ->type('intro', 'This is my topic introduction')
-        ->press('Add Topic')
+        ->press('Start topic')
         ->assertSee('My New Topic');
 
     $topic = Topic::where('title', 'My New Topic')->first();

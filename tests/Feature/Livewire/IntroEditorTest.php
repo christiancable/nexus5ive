@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\IntroEditor;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class IntroEditorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+    }
+
+    #[Test]
+    public function it_starts_on_write_with_the_given_text_in_a_named_textarea(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class, ['name' => 'intro', 'inputId' => 'new-topic-intro', 'text' => 'Hello'])
+            ->assertSet('tab', IntroEditor::TAB_WRITE)
+            ->assertSeeHtml('name="intro"')
+            ->assertSeeHtml('id="new-topic-intro"')
+            ->assertSee('Hello');
+    }
+
+    #[Test]
+    public function preview_renders_the_text_as_formatted(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class)
+            ->set('text', 'some **bold** text')
+            ->call('showPreview')
+            ->assertSet('tab', IntroEditor::TAB_PREVIEW)
+            ->assertSeeHtml('<strong>bold</strong>')
+            ->call('showWrite')
+            ->assertSet('tab', IntroEditor::TAB_WRITE);
+    }
+
+    #[Test]
+    public function preview_of_nothing_says_so(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class)
+            ->call('showPreview')
+            ->assertSee('Nothing to preview yet.');
+    }
+
+    #[Test]
+    public function the_textarea_stays_in_the_form_while_previewing(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class, ['name' => 'intro'])
+            ->set('text', 'Still here')
+            ->call('showPreview')
+            ->assertSeeHtml('name="intro"');
+    }
+
+    #[Test]
+    public function a_validation_message_marks_the_field_invalid(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class, ['inputId' => 'new-topic-intro', 'error' => 'Write a short introduction.'])
+            ->assertSeeHtml('is-invalid')
+            ->assertSee('Write a short introduction.');
+    }
+}

@@ -26,19 +26,27 @@ class TopicController extends Controller
      */
     public function store(StoreTopic $request): RedirectResponse
     {
-        $topic = Topic::create($request->validated());
+        // the topic, un-sticking the others when it's pinned, and a member's first post happen together, or not at all
+        $topic = DB::transaction(function () use ($request): Topic {
+            $topic = Topic::create($request->validated());
 
-        // If the user is not the section moderator, create an initial post
-        $section = Section::findOrFail($topic->section_id);
-        if (! $request->user()->canModerate($section)) {
-            Post::create([
-                'title' => $topic->title,
-                'text' => $topic->intro,
-                'time' => now(),
-                'user_id' => $request->user()->id,
-                'topic_id' => $topic->id,
-            ]);
-        }
+            if ($topic->sticky) {
+                $topic->unstickOtherTopicsInSection();
+            }
+
+            // If the user is not the section moderator, create an initial post
+            if (! $request->user()->canModerate($topic->section)) {
+                Post::create([
+                    'title' => $topic->title,
+                    'text' => $topic->intro,
+                    'time' => now(),
+                    'user_id' => $request->user()->id,
+                    'topic_id' => $topic->id,
+                ]);
+            }
+
+            return $topic;
+        });
 
         return redirect()->route('section.show', ['section' => $topic->section_id]);
     }
