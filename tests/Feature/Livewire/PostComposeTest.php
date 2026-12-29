@@ -318,4 +318,14 @@ class PostComposeTest extends TestCase
 
         $this->assertSame('now with words', $post->fresh()->text);
     }
+
+    #[Test]
+    public function formatting_help_is_an_ordinary_link_not_muted_text(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(PostCompose::class, ['topic' => $this->topic])
+            ->assertSeeHtml('<a tabindex="0" class="small" role="button"')
+            ->assertSeeHtml('title="Formatting Help"')
+            ->assertDontSeeHtml('class="small text-muted"');
+    }
 }
