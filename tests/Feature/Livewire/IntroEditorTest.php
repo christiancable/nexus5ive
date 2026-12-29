@@ -26,11 +26,19 @@ class IntroEditorTest extends TestCase
     public function it_starts_on_write_with_the_given_text_in_a_named_textarea(): void
     {
         Livewire::actingAs($this->user)
-            ->test(IntroEditor::class, ['name' => 'intro', 'inputId' => 'new-topic-intro', 'text' => 'Hello'])
+            ->test(IntroEditor::class, ['name' => 'intro', 'inputId' => 'new-topic-intro', 'value' => 'Hello'])
             ->assertSet('tab', IntroEditor::TAB_WRITE)
             ->assertSeeHtml('name="intro"')
             ->assertSeeHtml('id="new-topic-intro"')
             ->assertSee('Hello');
+    }
+
+    #[Test]
+    public function a_null_value_starts_empty(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class, ['value' => null])
+            ->assertSet('text', '');
     }
 
     #[Test]

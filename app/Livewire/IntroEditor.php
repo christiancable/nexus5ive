@@ -57,6 +57,15 @@ class IntroEditor extends Component
 
     public string $preview = '';
 
+    /**
+     * Takes the starting text as value, not text: Livewire would assign a parameter named after the
+     * property before mount() runs. Null (an empty field flashed back by old() after a failed submit) starts empty.
+     */
+    public function mount(?string $value = null): void
+    {
+        $this->text = $value ?? '';
+    }
+
     public function render(): View
     {
         return view('livewire.intro-editor', [

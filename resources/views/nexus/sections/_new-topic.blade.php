@@ -42,7 +42,7 @@
                 'name' => 'intro',
                 'inputId' => 'new-topic-intro',
                 'hint' => 'Shown under the title in the section.',
-                'text' => old('intro', ''),
+                'value' => old('intro'),
                 'error' => $createErrors->first('intro') ?: null,
             ], key('new-topic-intro'))
 
