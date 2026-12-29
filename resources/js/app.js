@@ -14,7 +14,7 @@ const init = () => {
         handleCollapseIcons();
         handleCogMenu();
         handlePopovers(bootstrap);
-        handlePostEditing(bootstrap);
+        handlePostEditing();
     } catch (error) {
         console.error('Error initializing event handlers:', error);
     }

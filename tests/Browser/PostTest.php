@@ -148,7 +148,6 @@ test('author edits their newest post in place, with the same editor and preview 
     actingAs($this->normalUser);
 
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
-        ->click("#post-{$post->id} .dropdown-toggle")
         ->click("#post-{$post->id}-tab-edit")
         ->assertMissing("#post-{$post->id}-view")
         ->assertSeeIn("#post-{$post->id}-compose-tab", 'Edit')
@@ -178,21 +177,19 @@ test('Cancel puts the post back unchanged and brings back the new-post editor', 
     actingAs($this->normalUser);
 
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
-        ->click("#post-{$post->id} .dropdown-toggle")
         ->click("#post-{$post->id}-tab-edit")
         ->fill("#post-{$post->id}-text", 'something I regret')
         ->click("#post-{$post->id}-edit .d-md-flex button:text('Cancel')")
         ->assertVisible("#post-{$post->id}-view")
         ->assertSeeIn("#post-{$post->id}-view", 'what I meant')
         ->assertVisible('#new-post')
-        ->click("#post-{$post->id} .dropdown-toggle")
         ->click("#post-{$post->id}-tab-edit")
         ->assertValue("#post-{$post->id}-text", 'what I meant');
 
     expect($post->fresh()->text)->toBe('what I meant');
 });
 
-test('choosing View after Edit shows the post again', function () {
+test('the cog switches the editor on and off, highlighted only while editing', function () {
     config(['nexus.recent_edit' => 300]);
     $post = Post::factory()->create([
         'topic_id' => $this->topic->id,
@@ -203,14 +200,21 @@ test('choosing View after Edit shows the post again', function () {
 
     actingAs($this->normalUser);
 
-    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
-        ->click("#post-{$post->id} .dropdown-toggle")
-        ->click("#post-{$post->id}-tab-edit")
-        ->assertMissing("#post-{$post->id}-view")
-        ->click("#post-{$post->id} .dropdown-toggle")
-        ->click("#post-{$post->id}-tab-view")
+    $page = visit(action([TopicController::class, 'show'], ['topic' => $this->topic]));
+    $cogIsHighlighted = fn () => $page->script("document.querySelector('#post-{$post->id}-tab-edit').classList.contains('active')");
+
+    expect($cogIsHighlighted())->toBeFalse();
+
+    $page->click("#post-{$post->id}-tab-edit")
+        ->assertMissing("#post-{$post->id}-view");
+
+    expect($cogIsHighlighted())->toBeTrue();
+
+    $page->click("#post-{$post->id}-tab-edit")
         ->assertVisible("#post-{$post->id}-view")
         ->assertMissing("#post-{$post->id}-edit");
+
+    expect($cogIsHighlighted())->toBeFalse();
 });
 
 test('a moderator edits someone else\'s post with the same editor', function () {
@@ -225,7 +229,6 @@ test('a moderator edits someone else\'s post with the same editor', function () 
 
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
         ->click('#cog-menu-toggle')
-        ->click("#post-{$post->id} .dropdown-toggle")
         ->click("#post-{$post->id}-tab-edit")
         ->assertMissing("#post-{$post->id}-view")
         ->assertSeeIn("[data-test=post-{$post->id}-moderator-panel] .card-header", $this->normalUser->username)
@@ -253,7 +256,6 @@ test('a moderator deletes a post from its editor', function () {
 
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
         ->click('#cog-menu-toggle')
-        ->click("#post-{$post->id} .dropdown-toggle")
         ->click("#post-{$post->id}-tab-edit")
         ->click("#post-{$post->id}-edit .d-md-flex button.btn-danger")
         ->assertDontSee('spam spam spam');
@@ -273,7 +275,6 @@ test('a moderator edits their own newest post from its menu without the page cog
     actingAs($this->moderator);
 
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
-        ->click("#post-{$post->id} .dropdown-toggle")
         ->click("#post-{$post->id}-tab-edit")
         ->assertSeeIn("#post-{$post->id}-compose-tab", 'Edit')
         ->assertMissing("[data-test=post-{$post->id}-moderator-panel]")
@@ -290,14 +291,14 @@ test('the Moderate switch shows and hides post menus, but never the menu on your
 
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
         ->assertSee('Moderate')
-        ->assertMissing("#post-{$someoneElses->id} .dropdown-toggle")
-        ->assertVisible("#post-{$own->id} .dropdown-toggle")
+        ->assertMissing("#post-{$someoneElses->id}-tab-edit")
+        ->assertVisible("#post-{$own->id}-tab-edit")
         ->click('#cog-menu-toggle')
         ->assertChecked('#cog-menu-toggle')
-        ->assertVisible("#post-{$someoneElses->id} .dropdown-toggle")
-        ->assertVisible("#post-{$own->id} .dropdown-toggle")
+        ->assertVisible("#post-{$someoneElses->id}-tab-edit")
+        ->assertVisible("#post-{$own->id}-tab-edit")
         ->click('#cog-menu-toggle')
         ->assertNotChecked('#cog-menu-toggle')
-        ->assertMissing("#post-{$someoneElses->id} .dropdown-toggle")
-        ->assertVisible("#post-{$own->id} .dropdown-toggle");
+        ->assertMissing("#post-{$someoneElses->id}-tab-edit")
+        ->assertVisible("#post-{$own->id}-tab-edit");
 });

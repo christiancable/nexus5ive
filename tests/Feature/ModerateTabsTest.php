@@ -64,15 +64,20 @@ class ModerateTabsTest extends TestCase
     }
 
     #[Test]
-    public function tabs_point_at_their_own_panes(): void
+    public function the_cog_is_one_button_that_switches_its_own_record_between_view_and_edit(): void
     {
         $id = 'topic-'.$this->topic->id;
 
         $this->actingAs($this->moderator)
             ->get(route('section.show', ['section' => $this->section->id]))
-            ->assertSee('href="#'.$id.'-edit" id="'.$id.'-tab-edit"', false)
-            ->assertSee('aria-controls="'.$id.'-edit"', false)
-            ->assertSee('id="'.$id.'-edit" role="tabpanel" aria-labelledby="'.$id.'-tab-edit"', false);
+            ->assertSeeInOrder([
+                'class="nav-link" id="'.$id.'-tab-edit"',
+                'data-edit-toggle data-view-pane="'.$id.'-view" data-edit-pane="'.$id.'-edit"',
+                'aria-controls="'.$id.'-edit" aria-pressed="false"',
+            ], false)
+            ->assertSee('id="'.$id.'-edit" aria-labelledby="'.$id.'-tab-edit"', false)
+            ->assertDontSee('-tab-view"', false)
+            ->assertDontSee('data-bs-toggle="tab"', false);
     }
 
     #[Test]
@@ -98,6 +103,7 @@ class ModerateTabsTest extends TestCase
             ->get(route('section.show', ['section' => $this->section->id]))
             ->assertSee('class="tab-pane fade show active" id="'.$id.'-edit"', false)
             ->assertSee('class="tab-pane fade" id="'.$id.'-view"', false)
+            ->assertSee('class="nav-link active" id="'.$id.'-tab-edit"', false)
             ->assertSee('class="tab-pane fade show active" id="'.$otherId.'-view"', false);
     }
 
