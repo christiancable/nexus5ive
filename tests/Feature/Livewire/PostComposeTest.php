@@ -297,4 +297,25 @@ class PostComposeTest extends TestCase
             ->test(PostCompose::class, ['topic' => $this->topic, 'post' => $post, 'deleteForm' => "post-{$post->id}-delete"])
             ->assertSeeHtml('form="post-'.$post->id.'-delete"');
     }
+
+    #[Test]
+    public function a_post_with_no_text_can_be_edited_and_cancelled(): void
+    {
+        $post = $this->recentPostByUser();
+        $post->forceFill(['title' => null, 'text' => null])->save();
+
+        Livewire::actingAs($this->user)
+            ->test(PostCompose::class, ['topic' => $this->topic, 'post' => $post])
+            ->assertSet('title', '')
+            ->assertSet('text', '')
+            ->set('text', 'typed something')
+            ->call('cancel')
+            ->assertSet('text', '')
+            ->set('text', 'now with words')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame('now with words', $post->fresh()->text);
+    }
 }

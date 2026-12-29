@@ -61,7 +61,7 @@ class PostCompose extends Component
 
         if ($this->isEditing()) {
             $this->title = $this->post->title ?? '';
-            $this->text = $this->post->text;
+            $this->text = $this->post->text ?? '';
             $this->returnUrl = request()->fullUrl();
 
             return;
@@ -146,7 +146,7 @@ class PostCompose extends Component
         }
         $this->validate();
 
-        $previousText = $this->post->text;
+        $previousText = $this->post->text ?? '';
         $this->post->update([
             'title' => $this->title,
             'text' => $this->text,
@@ -165,7 +165,7 @@ class PostCompose extends Component
     {
         $this->resetValidation();
         $this->title = $this->post->title ?? '';
-        $this->text = $this->post->text;
+        $this->text = $this->post->text ?? '';
         $this->tab = self::TAB_COMPOSE;
         $this->dispatch('post-edit-cancelled', postId: $this->post->id);
     }
