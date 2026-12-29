@@ -48,6 +48,24 @@ class TopicShowTest extends TestCase
     }
 
     #[Test]
+    public function the_edited_by_line_escapes_the_editors_username(): void
+    {
+        // GIVEN a user registered with markup in their username, and edited a post
+        $username = '<img src=x onerror=alert(document.cookie)>';
+        $editor = User::factory()->create(['username' => $username]);
+        $topic = Topic::factory()->create(['section_id' => $this->section->id]);
+        Post::factory()->create(['topic_id' => $topic->id, 'user_id' => $editor->id, 'update_user_id' => $editor->id]);
+
+        // WHEN someone views the topic
+        $response = $this->actingAs($this->user)->get(route('topic.show', ['topic' => $topic->id]));
+
+        // THEN the username is shown as text, not run as markup
+        $response->assertOk()
+            ->assertSee('Edited by <strong>'.e($username).'</strong>', false)
+            ->assertDontSee($username, false);
+    }
+
+    #[Test]
     public function topic_with_intro_shows_intro_as_lead(): void
     {
         $topic = Topic::factory()->create([

@@ -61,7 +61,7 @@ class Post extends Component
             if ($this->anonymous) {
                 $this->editedByInfo = "Edited by <strong>Anonymous</strong> around {$post->updated_at->diffForHumans()}";
             } else {
-                $this->editedByInfo = "Edited by <strong>{$post->editor->username}</strong> at {$post->updated_at->format('D, F jS Y - H:i')}";
+                $this->editedByInfo = 'Edited by <strong>'.e($post->editor->username)."</strong> at {$post->updated_at->format('D, F jS Y - H:i')}";
             }
         }
     }
