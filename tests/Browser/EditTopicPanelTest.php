@@ -208,9 +208,12 @@ test('archive asks first, keep it backs out, and archive topic archives it', fun
         ->wait(0.5)
         ->assertVisible("#topic-{$id}-archive")
         ->assertSeeIn("#topic-{$id}-archive", 'Archive “Friday night”?')
+        // only one Archive button while the confirmation is open
+        ->assertMissing("[data-bs-target=\"#topic-{$id}-archive\"][aria-controls]")
         ->click("#topic-{$id}-archive button.btn-link")
         ->wait(0.5)
-        ->assertMissing("#topic-{$id}-archive");
+        ->assertMissing("#topic-{$id}-archive")
+        ->assertVisible("[data-bs-target=\"#topic-{$id}-archive\"][aria-controls]");
 
     expect(Topic::find($id))->not->toBeNull();
 

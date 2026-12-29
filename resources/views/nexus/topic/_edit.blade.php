@@ -108,7 +108,8 @@
                 </form>
             @endif
 
-            <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-bs-toggle="collapse"
+            {{-- steps aside while its confirmation is open, so there's only one Archive button (confirmToggles.js) --}}
+            <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-bs-toggle="collapse" data-confirm-toggle
                 data-bs-target="#{{ $id }}-archive" aria-expanded="false" aria-controls="{{ $id }}-archive">
                 <x-heroicon-s-archive-box-arrow-down class="icon_mini me-1" aria-hidden="true" />Archive&hellip;
             </button>
