@@ -54,7 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('posts/{post}/report', [PostController::class, 'report'])->name('report');
 
     /* moderation and reporting - all users can report */
-    Route::post('report/{type}/{id}', [ReportController::class, 'store']);
+    Route::post('report/{type}/{id}', [ReportController::class, 'store'])->name('report.store');
 
     /* messages */
     Route::get('chat/{user?}', [ChatController::class, 'index'])->name('chat.index');

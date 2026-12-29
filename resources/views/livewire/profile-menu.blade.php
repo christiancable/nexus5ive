@@ -49,12 +49,12 @@
 
 
                 @if ($reportsCount)
-                    <a class="dropdown-item" href="{{ action('App\Http\Controllers\Nexus\ReportController@index', ['status' => 'new']) }}">
+                    <a class="dropdown-item" href="{{ action('App\Http\Controllers\Nexus\ReportController@index', ['status' => 'new']) }}" data-test="moderation-link">
                         <x-heroicon-s-flag class="icon_mini me-1" aria-hidden="true" />Moderation
-                        <span class="badge text-bg-info">{{ $reportsCount }}</span>
+                        <span class="badge text-bg-info" data-test="reports-count">{{ $reportsCount }}</span>
                     </a>
                 @else
-                    <a class="dropdown-item" href="{{ action('App\Http\Controllers\Nexus\ReportController@index') }}">
+                    <a class="dropdown-item" href="{{ action('App\Http\Controllers\Nexus\ReportController@index') }}" data-test="moderation-link">
                         <x-heroicon-s-flag class="icon_mini me-1" aria-hidden="true" />Moderation
                     </a>
                 @endif
