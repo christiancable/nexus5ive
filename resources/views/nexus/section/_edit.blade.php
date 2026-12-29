@@ -42,14 +42,9 @@
                 </select>
             </div>
 
-            <div class="mb-3 d-flex align-items-center">
-                <label class="me-sm-2" for="{{ $formName }}[weight]">Order</label>
-                <select name="form[{{ $formName }}][weight]" class="form-select form-select">
-                    @for ($i = 0; $i <= 10; $i++)
-                        <option value="{{ $i }}" {{ $subSection->weight == $i ? 'selected' : '' }}>
-                            {{ $i }}</option>
-                    @endfor
-                </select>
+            <div class="mb-3">
+                <x-order-input name="form[{{ $formName }}][weight]" id="{{ $formName }}-weight" :value="$subSection->weight"
+                    :error="$errors->getBag($errorBag)->first('form.'.$formName.'.weight') ?: null" />
             </div>
         </div>
 
