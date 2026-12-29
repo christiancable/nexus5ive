@@ -162,6 +162,7 @@ class UserTopicCreationTest extends TestCase
     #[Test]
     public function moderator_can_pin_a_new_topic_which_unpins_the_others(): void
     {
+        $this->section->update(['allow_user_topics' => true]);
         $pinned = Topic::factory()->for($this->section)->create(['sticky' => true]);
 
         $this->actingAs($this->moderator)
@@ -194,6 +195,36 @@ class UserTopicCreationTest extends TestCase
 
         $this->assertFalse(Topic::where('title', 'Not Pinned')->firstOrFail()->sticky);
         $this->assertTrue($pinned->fresh()->sticky);
+    }
+
+    #[Test]
+    public function a_new_topic_is_never_pinned_where_the_section_orders_topics_itself(): void
+    {
+        $this->actingAs($this->moderator)
+            ->post(route('topic.store'), [
+                'title' => 'Ordered Not Pinned',
+                'intro' => 'Order decides here',
+                'section_id' => $this->section->id,
+                'sticky' => 1,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse(Topic::where('title', 'Ordered Not Pinned')->firstOrFail()->sticky);
+    }
+
+    #[Test]
+    public function the_pinned_switch_is_only_offered_where_topics_can_be_pinned(): void
+    {
+        $this->actingAs($this->moderator)
+            ->get(route('section.show', $this->section))
+            ->assertSee('id="new-topic-readonly"', false)
+            ->assertDontSee('id="new-topic-sticky"', false);
+
+        $this->section->update(['allow_user_topics' => true]);
+
+        $this->actingAs($this->moderator)
+            ->get(route('section.show', $this->section))
+            ->assertSee('id="new-topic-sticky"', false);
     }
 
     #[Test]
@@ -254,6 +285,23 @@ class UserTopicCreationTest extends TestCase
             ->assertSee('<div class="collapse show" id="new-topic">', false)
             ->assertSee('Give the topic a title: the subject to be discussed.')
             ->assertSee('An intro without a title');
+    }
+
+    #[Test]
+    public function an_empty_introduction_comes_back_with_its_error_instead_of_crashing(): void
+    {
+        // empty fields are flashed back as null (ConvertEmptyStringsToNull), which the editor must accept
+        $this->actingAs($this->moderator)
+            ->from(route('section.show', $this->section))
+            ->followingRedirects()
+            ->post(route('topic.store'), [
+                'title' => 'A title without an intro',
+                'intro' => '',
+                'section_id' => $this->section->id,
+            ])
+            ->assertOk()
+            ->assertSee('Write a short introduction to say what the topic is about.')
+            ->assertSee('A title without an intro');
     }
 
     #[Test]

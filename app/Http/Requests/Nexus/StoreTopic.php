@@ -58,8 +58,14 @@ class StoreTopic extends FormRequest
             return $validated;
         }
 
-        // Force default values for non-moderators
         $section = Section::findOrFail($this->input('section_id'));
+
+        // Nothing is pinned in sections that don't allow it
+        if (! $section->allowsPinnedTopics()) {
+            $validated['sticky'] = false;
+        }
+
+        // Force default values for non-moderators
         if (! $this->user()->canModerate($section)) {
             $validated['secret'] = 0;
             $validated['readonly'] = 0;

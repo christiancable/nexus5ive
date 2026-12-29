@@ -41,7 +41,7 @@ test('moderator sees all topic options', function () {
         ->assertVisible('#new-topic-title')
         ->click('Topic settings')
         ->assertVisible('input#new-topic-readonly[type="checkbox"]')
-        ->assertVisible('input#new-topic-sticky[type="checkbox"]')
+        ->assertMissing('input#new-topic-sticky')
         ->assertVisible('input#new-topic-secret[type="checkbox"]')
         ->assertVisible('input#new-topic-weight[type="number"]')
         ->assertSee('Only moderators can post. Use this to close a topic.');
@@ -123,6 +123,8 @@ test('a topic without a title comes back with the panel open and the error besid
 });
 
 test('moderator can start a pinned topic with an order', function () {
+    $this->section->update(['allow_user_topics' => true]);
+
     actingAs($this->moderator);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))

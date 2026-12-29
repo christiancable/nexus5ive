@@ -11,11 +11,12 @@
     $open = $createErrors->any();
     $settingsOpen = $createErrors->hasAny(['weight', 'secret', 'readonly', 'sticky'])
         || old('secret') || old('readonly') || old('sticky') || old('weight');
-    $switches = [
+    // Pinned is only offered where pinning exists: sections where members start topics (Section::allowsPinnedTopics())
+    $switches = array_filter([
         'readonly' => ['Read only', 'Only moderators can post. Use this to close a topic.'],
-        'sticky' => ['Pinned', 'Keep this topic at the top of the section.'],
+        'sticky' => $section->allowsPinnedTopics() ? ['Pinned', 'Keep this topic at the top of the section.'] : null,
         'secret' => ['Anonymous', 'Posts in this topic don\'t show who wrote them.'],
-    ];
+    ]);
 @endphp
 <div @class(['collapse', 'show' => $open]) id="new-topic">
     <form action="{{ route('topic.store') }}" method="POST" class="card border-primary mb-4" data-test="new-topic-form">

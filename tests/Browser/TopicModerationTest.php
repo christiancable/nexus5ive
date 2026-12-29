@@ -49,6 +49,8 @@ test('a section moderator who is not an admin can rename a topic', function () {
 });
 
 test('a section moderator who is not an admin can make a topic sticky', function () {
+    // topics are only pinned in sections where members start topics
+    $this->section->update(['allow_user_topics' => true]);
     $alreadySticky = Topic::factory()->create([
         'section_id' => $this->section->id,
         'sticky' => true,

@@ -73,6 +73,15 @@ class Topic extends Model
     }
 
     /**
+     * Whether the topic shows as pinned to the top of its section: it's sticky, in a section that
+     * allows pinning (Section::allowsPinnedTopics()). Elsewhere sticky has no effect.
+     */
+    public function isPinned(): bool
+    {
+        return $this->sticky && $this->section->allowsPinnedTopics();
+    }
+
+    /**
      * Only one topic per section can be sticky: un-sticks every other topic in this topic's section.
      */
     public function unstickOtherTopicsInSection(): void
