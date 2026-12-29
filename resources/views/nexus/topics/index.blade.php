@@ -20,7 +20,7 @@
         <section class="d-flex flex-row-reverse justify-content-between">
             @include('nexus.topics._subscribe', compact('topic', 'unsubscribed'))
             @if ($moderator)
-                @include('nexus.shared._editToggle')
+                @include('nexus.shared._editToggle', ['label' => 'Moderate'])
             @endif
         </section>
     </div>
@@ -63,20 +63,20 @@
             @endif
 
             @forelse($postsArray as $post)
-                <?php $allowDelete = true; ?>
-                @if ($moderator)
-                    @include('nexus.post._moderate', compact('post', 'readProgress'))
+                @php
+                    // An author's own latest post opens their editor from its own menu, even when they moderate the section
+                    $editableByAuthor = $post->isEditableByAuthor(Auth::user());
+                @endphp
+                @if ($moderator || $editableByAuthor)
+                    @include('nexus.post._moderate', [
+                        'post' => $post,
+                        'readProgress' => $readProgress,
+                        'moderating' => ! $editableByAuthor,
+                        'forceCogMenu' => $editableByAuthor,
+                        'allowDelete' => $moderator,
+                    ])
                 @else
-                    {{-- if we are on the last post and we are the author and it is recent then display the moderate view so a user can edit their post --}}
-                    @if ($post->isEditableByAuthor(Auth::user()))
-                        <?php
-                        $forceCogMenu = true; //show cog menu for recent post
-                        $allowDelete = false;
-                        ?>
-                        @include('nexus.post._moderate', compact('post', 'readProgress', 'allowDelete'))
-                    @else
-                        @include('nexus.post._view', compact('post', 'readProgress', 'anonymous'))
-                    @endif
+                    @include('nexus.post._view', compact('post', 'readProgress', 'anonymous'))
                 @endif
 
             @empty

@@ -19,7 +19,7 @@ $moderator = Auth::user()->canModerate($section);
     {{-- Section Heading --}}
     @if ($moderator)
         <section class="d-flex flex-row justify-content-between">
-            @include('nexus.shared._editToggle')
+            @include('nexus.shared._editToggle', ['label' => 'Edit'])
         </section>
         @include('nexus.section-heading._moderate', $section)
         

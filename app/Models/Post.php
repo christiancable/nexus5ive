@@ -44,6 +44,18 @@ class Post extends Model
     }
 
     /**
+     * When the post was written, as shown beside it. Anonymous topics give only a rough age.
+     */
+    public function displayTime(bool $anonymous = false): string
+    {
+        if (! $this->time) {
+            return 'Date unknown';
+        }
+
+        return $anonymous ? $this->time->diffForHumans() : $this->time->format('D, F jS Y - H:i');
+    }
+
+    /**
      * Authors may edit their own post while it is the newest in its topic
      * and no more than nexus.recent_edit seconds old. Undated posts are never editable.
      * The cheap checks run first, so most posts never need the latest-post query.

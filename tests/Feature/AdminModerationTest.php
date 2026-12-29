@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\PostCompose;
 use App\Models\Post;
 use App\Models\Section;
 use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -72,6 +74,7 @@ class AdminModerationTest extends TestCase
             ->get(route('section.show', ['section' => $this->section->id]))
             ->assertOk()
             ->assertSee('id="cog-menu-toggle"', false)
+            ->assertSeeInOrder(['role="switch" id="cog-menu-toggle"', 'for="cog-menu-toggle">Edit</label>'], false)
             ->assertSee('action="'.route('section.update', $this->section->id).'"', false)
             ->assertSee('action="'.route('section.update', $this->subSection->id).'"', false)
             ->assertSee('action="'.route('topic.update', $this->topic->id).'"', false)
@@ -102,7 +105,9 @@ class AdminModerationTest extends TestCase
             ->get(route('topic.show', ['topic' => $this->topic->id]))
             ->assertOk()
             ->assertSee('id="cog-menu-toggle"', false)
-            ->assertSee('action="'.route('posts.update', $post->id).'"', false);
+            ->assertSee('for="cog-menu-toggle">Moderate</label>', false)
+            ->assertSee('data-test="post-'.$post->id.'-moderator-panel"', false)
+            ->assertSee('id="post-'.$post->id.'-delete"', false);
     }
 
     #[Test]
@@ -161,8 +166,10 @@ class AdminModerationTest extends TestCase
     {
         $post = Post::factory()->create(['topic_id' => $this->topic->id, 'user_id' => $this->moderator->id, 'time' => now()->subDay()]);
 
-        $this->actingAs($this->member)
-            ->patch(route('posts.update', $post->id), ['id' => $post->id, 'form' => [$post->id => ['title' => 'x', 'text' => 'x']]])
+        Livewire::actingAs($this->member)
+            ->test(PostCompose::class, ['topic' => $post->topic, 'post' => $post])
+            ->set('text', 'x')
+            ->call('save')
             ->assertForbidden();
 
         $this->actingAs($this->member)

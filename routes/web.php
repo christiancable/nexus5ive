@@ -50,9 +50,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('comments', CommentController::class);
 
     /* Posts */
-    Route::delete('posts/{post}', [PostController::class, 'destroy']);
+    Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::get('posts/{post}/report', [PostController::class, 'report'])->name('report');
-    Route::resource('posts', PostController::class);
 
     /* moderation and reporting - all users can report */
     Route::post('report/{type}/{id}', [ReportController::class, 'store']);

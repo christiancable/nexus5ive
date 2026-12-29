@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Helpers;
+
 use App\Models\Post;
 use App\Models\User;
 
@@ -29,9 +30,16 @@ class MentionHelper
         return $return;
     }
 
-    public static function makeMentions(Post $post)
+    /**
+     * Mentions each user @named in the post, once. When the post was edited, pass its text
+     * from before the edit: only names that weren't in it are mentioned.
+     */
+    public static function makeMentions(Post $post, string $previousText = ''): void
     {
-        $users = self::identifyMentions($post->text);
+        $users = array_diff(
+            array_unique(self::identifyMentions($post->text)),
+            self::identifyMentions($previousText),
+        );
         foreach ($users as $username) {
             $user = User::where('username', $username)->first();
             if ($user) {

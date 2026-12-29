@@ -5,6 +5,7 @@ import { handleSpoilers } from './modules/spoilers';
 import { handleCollapseIcons } from './modules/collapseIcons';
 import { handleCogMenu } from './modules/cogMenu';
 import { handlePopovers } from './modules/popover';
+import { handlePostEditing } from './modules/postEditing';
 
 // Initialize all handlers
 const init = () => {
@@ -13,6 +14,7 @@ const init = () => {
         handleCollapseIcons();
         handleCogMenu();
         handlePopovers(bootstrap);
+        handlePostEditing();
     } catch (error) {
         console.error('Error initializing event handlers:', error);
     }
