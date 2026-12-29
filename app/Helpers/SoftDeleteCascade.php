@@ -13,17 +13,12 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 /**
  * Soft deletes cascade from sections to their child sections and topics, and from topics
  * to their posts and views. Children deleted by a cascade get exactly the parent's deleted_at,
- * which is how a restore tells them apart from children that were deleted on their own earlier.
+ * which is how a restore tells them apart from children that were deleted on their own earlier,
+ * however shortly before. Deletions made before this rule were given the same exact times by
+ * the align_legacy_cascade_deletion_times migration.
  */
 class SoftDeleteCascade
 {
-    /**
-     * Before cascades shared the parent's time, children were deleted a moment before
-     * their parent. Children deleted within this many seconds before the parent count as
-     * deleted with it, so those older deletions can still be restored.
-     */
-    public const LEGACY_WINDOW_SECONDS = 10;
-
     /**
      * Soft deletes a topic's posts and views at the given time.
      * Posts and views that are already deleted keep their own time.
@@ -60,12 +55,9 @@ class SoftDeleteCascade
      */
     public static function deletedWith(Builder|Relation $query, CarbonInterface $parentDeletedAt): Builder|Relation
     {
-        // a deleted_at inside the window is never null, so this only ever matches trashed rows
+        // a deleted_at equal to the parent's is never null, so this only ever matches trashed rows
         return $query->withoutGlobalScope(SoftDeletingScope::class)
-            ->whereBetween($query->getModel()->qualifyColumn('deleted_at'), [
-                $parentDeletedAt->copy()->subSeconds(self::LEGACY_WINDOW_SECONDS),
-                $parentDeletedAt,
-            ]);
+            ->where($query->getModel()->qualifyColumn('deleted_at'), $parentDeletedAt);
     }
 
     /**

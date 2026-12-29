@@ -3,7 +3,6 @@
 namespace Tests\Intergration\Helpers;
 
 use App\Helpers\RestoreHelper;
-use App\Helpers\SoftDeleteCascade;
 use App\Helpers\ViewHelper;
 use App\Models\Post;
 use App\Models\Section;
@@ -133,24 +132,37 @@ class SoftDeleteCascadeTest extends TestCase
     }
 
     #[Test]
-    public function children_deleted_moments_before_the_parent_by_the_old_cascade_are_restored(): void
+    public function restoring_a_topic_leaves_a_post_deleted_seconds_before_it_deleted(): void
     {
-        // GIVEN a topic deleted before this change: its posts were deleted a few seconds before it
+        // GIVEN a moderator deleted a spam post five seconds before deleting the whole topic
         $topic = $this->topicIn($this->home, posts: 2);
-        $removedEarlier = Post::factory()->for($topic, 'topic')->for($this->sysop, 'author')->create(['time' => now()]);
-        $topic->deleteQuietly();
-        $topicDeletedAt = Topic::withTrashed()->findOrFail($topic->id)->deleted_at;
-        Post::where('topic_id', $topic->id)->update(['deleted_at' => $topicDeletedAt->copy()->subSeconds(3)]);
+        $spam = Post::factory()->for($topic, 'topic')->for($this->sysop, 'author')->create(['time' => now()]);
+        $spam->delete();
 
-        // AND one post was removed by a moderator long before
-        Post::withTrashed()->whereKey($removedEarlier->id)->update(['deleted_at' => $topicDeletedAt->copy()->subHour()]);
+        $this->travel(5)->seconds();
+        $topic->delete();
 
         // WHEN the topic is restored
         RestoreHelper::restoreTopicToSection(Topic::onlyTrashed()->findOrFail($topic->id), $this->home);
 
-        // THEN only the posts inside the window come back
+        // THEN the spam post stays deleted
         $this->assertSame(2, $topic->posts()->count());
-        $this->assertTrue(Post::withTrashed()->findOrFail($removedEarlier->id)->trashed());
-        $this->assertSame(10, SoftDeleteCascade::LEGACY_WINDOW_SECONDS);
+        $this->assertTrue(Post::withTrashed()->findOrFail($spam->id)->trashed());
+    }
+
+    #[Test]
+    public function restoring_a_section_leaves_a_topic_deleted_seconds_before_it_deleted(): void
+    {
+        $section = $this->childOf($this->home);
+        $keptTopic = $this->topicIn($section);
+        $removedEarlier = $this->topicIn($section);
+        $removedEarlier->delete();
+
+        $this->travel(5)->seconds();
+        $section->delete();
+        RestoreHelper::restoreSectionToSection(Section::onlyTrashed()->findOrFail($section->id), $this->home);
+
+        $this->assertFalse(Topic::withTrashed()->findOrFail($keptTopic->id)->trashed());
+        $this->assertTrue(Topic::withTrashed()->findOrFail($removedEarlier->id)->trashed());
     }
 }
