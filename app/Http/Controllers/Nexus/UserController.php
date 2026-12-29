@@ -72,11 +72,10 @@ class UserController extends Controller
      */
     public function update(UpdateUser $request, User $user): RedirectResponse
     {
-        $input = $request->all();
+        $input = $request->validated();
 
-        // to prevent setting password to an empty string https://trello.com/c/y1WAxwfb
-        if ($input['password'] != '') {
-            // password must match confirm
+        // a blank password means "keep the current one" https://trello.com/c/y1WAxwfb
+        if (filled($input['password'] ?? null)) {
             $input['password'] = Hash::make($input['password']);
         } else {
             unset($input['password']);
