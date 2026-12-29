@@ -79,6 +79,16 @@ class ReportControllerTest extends TestCase
     }
 
     #[Test]
+    public function the_report_form_posts_to_the_route_every_member_can_use(): void
+    {
+        // the admin-only reports resource also maps to store, so the form must name the public route
+        $this->actingAs($this->user)
+            ->get(route('report', $this->post))
+            ->assertSuccessful()
+            ->assertSee('action="'.url("/report/post/{$this->post->id}").'"', false);
+    }
+
+    #[Test]
     public function admin_can_view_reports_index(): void
     {
         $this->actingAs($this->admin)->get(route('reports.index'))->assertSuccessful();

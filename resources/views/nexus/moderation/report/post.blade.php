@@ -18,7 +18,7 @@
         <x-post :post=$post :preview=true :anonymous="$anonymous"></x-post>
 
         <!-- Report form -->
-        <form action="{{ action('App\Http\Controllers\Nexus\ReportController@store', ['type' => 'post', 'id' => $post->id]) }}" method="POST">
+        <form action="{{ route('report.store', ['type' => 'post', 'id' => $post->id]) }}" method="POST">
             @csrf
 
             <div class="mb-3">
