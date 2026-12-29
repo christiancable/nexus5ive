@@ -31,7 +31,7 @@ class UpdateSection extends FormRequest
             $this->field('user_id') => 'required|numeric',
             $this->field('intro') => 'nullable',
             $this->field('parent_id') => 'numeric|nullable',
-            $this->field('weight') => 'numeric|nullable',
+            $this->field('weight') => 'nullable|integer|min:0',
             $this->field('allow_user_topics') => 'nullable',
         ];
 
@@ -57,6 +57,8 @@ class UpdateSection extends FormRequest
     {
         return [
             $this->field('title').'.required' => 'Section Title is required',
+            $this->field('weight').'.integer' => 'Order must be a whole number.',
+            $this->field('weight').'.min' => 'Order can\'t be below 0.',
         ];
     }
 

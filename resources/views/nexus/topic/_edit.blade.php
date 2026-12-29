@@ -70,14 +70,9 @@ $errorBag = 'topicUpdate' . $topic->id;
             </div>
         @endif
 
-        <div class="mb-3 d-flex align-items-center">
-            <label for="{{ $formName }}[weight]" class="me-sm-2">Order</label>
-            <select name="{{ $formName }}[weight]" class="form-select form-select">
-                @for ($i = 0; $i <= 10; $i++)
-                    <option value="{{ $i }}" {{ $topic->weight == $i ? 'selected' : '' }}>
-                        {{ $i }}</option>
-                @endfor
-            </select>
+        <div class="mb-3">
+            <x-order-input name="{{ $formName }}[weight]" id="{{ $formName }}-weight" :value="$topic->weight"
+                :error="$errors->getBag($errorBag)->first($formName.'.weight') ?: null" />
         </div>
     </div>
 

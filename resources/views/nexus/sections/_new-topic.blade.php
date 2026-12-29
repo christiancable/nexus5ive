@@ -72,15 +72,8 @@
                                 @endforeach
                             </fieldset>
                             <div class="col-md-5">
-                                <label class="form-label fw-semibold" for="new-topic-weight">Order</label>
-                                <input type="number" name="weight" id="new-topic-weight" min="0" step="1" inputmode="numeric"
-                                    value="{{ old('weight', 0) }}" style="max-width: 8rem"
-                                    @class(['form-control', 'is-invalid' => $createErrors->has('weight')])
-                                    aria-describedby="new-topic-weight-help{{ $createErrors->has('weight') ? ' new-topic-weight-error' : '' }}">
-                                @if ($createErrors->has('weight'))
-                                    <div id="new-topic-weight-error" class="invalid-feedback">{{ $createErrors->first('weight') }}</div>
-                                @endif
-                                <div id="new-topic-weight-help" class="form-text text-body">Lower numbers sit higher in the list.</div>
+                                <x-order-input name="weight" id="new-topic-weight" :value="old('weight', 0)"
+                                    :error="$createErrors->first('weight') ?: null" />
                             </div>
                         </div>
                     </div>
