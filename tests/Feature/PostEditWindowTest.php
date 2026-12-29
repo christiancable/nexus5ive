@@ -98,4 +98,33 @@ class PostEditWindowTest extends TestCase
             ->assertSee('id="post-'.$newest->id.'-text"', false)
             ->assertDontSee('id="post-'.$older->id.'-edit"', false);
     }
+
+    #[Test]
+    public function a_moderator_edits_their_own_newest_post_from_its_own_menu_as_its_author(): void
+    {
+        $someoneElses = $this->postBy($this->author, ['time' => now()->subMinute()]);
+        $own = $this->postBy($this->moderator);
+
+        $page = $this->actingAs($this->moderator)
+            ->get(route('topic.show', ['topic' => $this->topic->id]))
+            ->assertOk()
+            ->assertSee('id="post-'.$own->id.'-text"', false)
+            ->assertSee('id="post-'.$own->id.'-delete"', false)
+            ->assertDontSee('data-test="post-'.$own->id.'-moderator-panel"', false)
+            ->assertSee('data-test="post-'.$someoneElses->id.'-moderator-panel"', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString('d-none', $this->cogMenuClasses($page, $own));
+        $this->assertStringContainsString('d-none', $this->cogMenuClasses($page, $someoneElses));
+    }
+
+    /**
+     * The classes on a post's own cog menu, which is hidden (d-none) until the page's cog toggle is pressed.
+     */
+    private function cogMenuClasses(string $page, Post $post): string
+    {
+        $this->assertSame(1, preg_match('/id="post-'.$post->id.'"\s*>\s*<ul class="([^"]*)"/', $page, $match));
+
+        return $match[1];
+    }
 }

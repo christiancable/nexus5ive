@@ -260,3 +260,23 @@ test('a moderator deletes a post from its editor', function () {
 
     expect(Post::find($post->id))->toBeNull();
 });
+
+test('a moderator edits their own newest post from its menu without the page cog', function () {
+    config(['nexus.recent_edit' => 300]);
+    $post = Post::factory()->create([
+        'topic_id' => $this->topic->id,
+        'user_id' => $this->moderator->id,
+        'text' => 'my own words',
+        'time' => now(),
+    ]);
+
+    actingAs($this->moderator);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-edit")
+        ->assertSeeIn("#post-{$post->id}-compose-tab", 'Edit')
+        ->assertMissing("[data-test=post-{$post->id}-moderator-panel]")
+        ->assertVisible("#post-{$post->id}-edit .d-md-flex button.btn-danger")
+        ->assertValue("#post-{$post->id}-text", 'my own words');
+});
