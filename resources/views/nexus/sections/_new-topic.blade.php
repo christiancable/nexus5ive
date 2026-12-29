@@ -12,11 +12,7 @@
     $settingsOpen = $createErrors->hasAny(['weight', 'secret', 'readonly', 'sticky'])
         || old('secret') || old('readonly') || old('sticky') || old('weight');
     // Pinned is only offered where pinning exists: sections where members start topics (Section::allowsPinnedTopics())
-    $switches = array_filter([
-        'readonly' => ['Read only', 'Only moderators can post. Use this to close a topic.'],
-        'sticky' => $section->allowsPinnedTopics() ? ['Pinned', 'Keep this topic at the top of the section.'] : null,
-        'secret' => ['Anonymous', 'Posts in this topic don\'t show who wrote them.'],
-    ]);
+    $settings = array_filter(['readonly', $section->allowsPinnedTopics() ? 'sticky' : null, 'secret']);
 @endphp
 <div @class(['collapse', 'show' => $open]) id="new-topic">
     <form action="{{ route('topic.store') }}" method="POST" class="card border-primary mb-4" data-test="new-topic-form">
@@ -60,15 +56,8 @@
                         <div class="row g-4">
                             <fieldset class="col-md-7">
                                 <legend class="visually-hidden">Topic settings</legend>
-                                @foreach ($switches as $field => [$label, $help])
-                                    <input type="hidden" name="{{ $field }}" value="0">
-                                    <div class="form-check form-switch mb-3">
-                                        <input class="form-check-input" type="checkbox" role="switch" value="1"
-                                            name="{{ $field }}" id="new-topic-{{ $field }}" aria-describedby="new-topic-{{ $field }}-help"
-                                            @checked(old($field))>
-                                        <label class="form-check-label fw-semibold" for="new-topic-{{ $field }}">{{ $label }}</label>
-                                        <div id="new-topic-{{ $field }}-help" class="form-text text-body mt-0">{{ $help }}</div>
-                                    </div>
+                                @foreach ($settings as $setting)
+                                    <x-topic-setting :setting="$setting" :name="$setting" :id="'new-topic-'.$setting" :checked="(bool) old($setting)" />
                                 @endforeach
                             </fieldset>
                             <div class="col-md-5">

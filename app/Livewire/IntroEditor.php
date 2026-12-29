@@ -6,6 +6,7 @@ use App\Helpers\BoilerplateHelper;
 use App\Helpers\NxCodeHelper;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -51,6 +52,12 @@ class IntroEditor extends Component
     public string $text = '';
 
     /**
+     * The text the editor opened with, put back by revert().
+     */
+    #[Locked]
+    public string $initialText = '';
+
+    /**
      * Which tab is showing: TAB_WRITE or TAB_PREVIEW.
      */
     public string $tab = self::TAB_WRITE;
@@ -64,6 +71,21 @@ class IntroEditor extends Component
     public function mount(?string $value = null): void
     {
         $this->text = $value ?? '';
+        $this->initialText = $this->text;
+    }
+
+    /**
+     * Puts back the text the editor opened with, as Cancel does for the rest of its form.
+     */
+    #[On('intro-editor-revert')]
+    public function revert(string $inputId): void
+    {
+        if ($inputId !== $this->inputId) {
+            return;
+        }
+
+        $this->text = $this->initialText;
+        $this->tab = self::TAB_WRITE;
     }
 
     public function render(): View

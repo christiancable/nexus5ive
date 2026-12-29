@@ -70,18 +70,18 @@ class PinnedTopicTest extends TestCase
     public function the_edit_form_offers_sticky_only_where_topics_can_be_pinned(): void
     {
         $open = $this->section(true);
-        Topic::factory()->for($open)->create();
+        $pinnable = Topic::factory()->for($open)->create();
         $ordered = $this->section(false);
-        Topic::factory()->for($ordered)->create();
+        $unpinnable = Topic::factory()->for($ordered)->create();
 
         $this->actingAs($this->moderator)
             ->get(route('section.show', $open))
-            ->assertSee('Sticky (Pin to top)');
+            ->assertSee('id="topicUpdate'.$pinnable->id.'-sticky"', false);
 
         $this->actingAs($this->moderator)
             ->get(route('section.show', $ordered))
-            ->assertSee('Read Only')
-            ->assertDontSee('Sticky (Pin to top)');
+            ->assertSee('id="topicUpdate'.$unpinnable->id.'-readonly"', false)
+            ->assertDontSee('id="topicUpdate'.$unpinnable->id.'-sticky"', false);
     }
 
     #[Test]
