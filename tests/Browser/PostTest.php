@@ -280,3 +280,24 @@ test('a moderator edits their own newest post from its menu without the page cog
         ->assertVisible("#post-{$post->id}-edit .d-md-flex button.btn-danger")
         ->assertValue("#post-{$post->id}-text", 'my own words');
 });
+
+test('the Moderate switch shows and hides post menus, but never the menu on your own latest post', function () {
+    config(['nexus.recent_edit' => 300]);
+    $someoneElses = Post::factory()->create(['topic_id' => $this->topic->id, 'user_id' => $this->normalUser->id, 'time' => now()->subMinute()]);
+    $own = Post::factory()->create(['topic_id' => $this->topic->id, 'user_id' => $this->moderator->id, 'time' => now()]);
+
+    actingAs($this->moderator);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->assertSee('Moderate')
+        ->assertMissing("#post-{$someoneElses->id} .dropdown-toggle")
+        ->assertVisible("#post-{$own->id} .dropdown-toggle")
+        ->click('#cog-menu-toggle')
+        ->assertChecked('#cog-menu-toggle')
+        ->assertVisible("#post-{$someoneElses->id} .dropdown-toggle")
+        ->assertVisible("#post-{$own->id} .dropdown-toggle")
+        ->click('#cog-menu-toggle')
+        ->assertNotChecked('#cog-menu-toggle')
+        ->assertMissing("#post-{$someoneElses->id} .dropdown-toggle")
+        ->assertVisible("#post-{$own->id} .dropdown-toggle");
+});

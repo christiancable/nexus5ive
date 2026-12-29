@@ -74,6 +74,7 @@ class AdminModerationTest extends TestCase
             ->get(route('section.show', ['section' => $this->section->id]))
             ->assertOk()
             ->assertSee('id="cog-menu-toggle"', false)
+            ->assertSeeInOrder(['role="switch" id="cog-menu-toggle"', 'for="cog-menu-toggle">Edit</label>'], false)
             ->assertSee('action="'.route('section.update', $this->section->id).'"', false)
             ->assertSee('action="'.route('section.update', $this->subSection->id).'"', false)
             ->assertSee('action="'.route('topic.update', $this->topic->id).'"', false)
@@ -104,6 +105,7 @@ class AdminModerationTest extends TestCase
             ->get(route('topic.show', ['topic' => $this->topic->id]))
             ->assertOk()
             ->assertSee('id="cog-menu-toggle"', false)
+            ->assertSee('for="cog-menu-toggle">Moderate</label>', false)
             ->assertSee('data-test="post-'.$post->id.'-moderator-panel"', false)
             ->assertSee('id="post-'.$post->id.'-delete"', false);
     }

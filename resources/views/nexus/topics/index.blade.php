@@ -20,7 +20,7 @@
         <section class="d-flex flex-row-reverse justify-content-between">
             @include('nexus.topics._subscribe', compact('topic', 'unsubscribed'))
             @if ($moderator)
-                @include('nexus.shared._editToggle')
+                @include('nexus.shared._editToggle', ['label' => 'Moderate'])
             @endif
         </section>
     </div>
