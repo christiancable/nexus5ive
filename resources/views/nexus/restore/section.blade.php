@@ -7,7 +7,7 @@
     <h6 class="card-subtitle mb-2 text-muted">Moderated by {{ $section->moderator->username }}</h6>
     
     @if(count($topics) != 0) 
-        <p class="card-text"><strong>Topics &ndash;</strong> <small>{!! implode(', ', $topics) !!}</small></p>
+        <p class="card-text"><strong>Topics &ndash;</strong> <small>{{ implode(', ', $topics) }}</small></p>
     @endif
     
     <p class="card-text small text-muted">Removed: {{ $section->deleted_at->diffForHumans() }}</p>

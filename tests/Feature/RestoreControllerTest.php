@@ -46,6 +46,23 @@ class RestoreControllerTest extends TestCase
     }
 
     #[Test]
+    public function restore_index_escapes_the_titles_of_a_trashed_sections_topics(): void
+    {
+        // GIVEN a user wrote a topic title containing markup, and the section was later deleted
+        $title = '<img src=x onerror=alert(document.cookie)>';
+        Topic::factory()->for($this->section, 'section')->create(['title' => $title]);
+        $this->section->delete();
+
+        // WHEN the moderator opens their archive
+        $response = $this->actingAs($this->moderator)->get(route('archive.index'));
+
+        // THEN the title is shown as text, not run as markup
+        $response->assertOk()
+            ->assertSee($title)
+            ->assertDontSee($title, false);
+    }
+
+    #[Test]
     public function unauthenticated_user_cannot_view_restore_index(): void
     {
         $this->get(route('archive.index'))
