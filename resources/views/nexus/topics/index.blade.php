@@ -65,7 +65,7 @@
             @forelse($postsArray as $post)
                 <?php $allowDelete = true; ?>
                 @if ($moderator)
-                    @include('nexus.post._moderate', compact('post', 'readProgress'))
+                    @include('nexus.post._moderate', ['post' => $post, 'readProgress' => $readProgress, 'moderating' => true])
                 @else
                     {{-- if we are on the last post and we are the author and it is recent then display the moderate view so a user can edit their post --}}
                     @if ($post->isEditableByAuthor(Auth::user()))

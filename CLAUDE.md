@@ -74,7 +74,8 @@ When a record can be in several states, or a rule decides what a user may do, de
 When the same logic or markup turns up a second time, move it into one place and make every caller use it. Check for an existing one first:
 
 - **Authorization belongs in the Form Request's `authorize()`** (using the route-bound model, `$this->route('topic')`), and in policies. Don't repeat checks in controllers.
-- **Inline edit forms** (topic, section, post) use the `InlineEditForm` request trait, which provides per-record field paths and error bags, plus `$request->fields()`.
+- **Inline edit forms** (topic, section) use the `InlineEditForm` request trait, which provides per-record field paths and error bags, plus `$request->fields()`.
+- **Writing and editing posts** both use the `PostCompose` Livewire component (pass `post` to edit), so new posts and edits share the same Compose/Preview editor.
 - **View/Edit tabs** use the `<x-moderate-tabs>` component.
 - **Breadcrumbs** come from `BreadcrumbHelper`'s `breadcrumbFor*` methods, built from one trail builder.
 - **Activity tracking:** call `ActivityHelper::recordActivity($user, $action, $subject, $route)`. Pass plain text; it escapes the text itself. Never build HTML for it, because Who is Online prints it raw.

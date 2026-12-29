@@ -135,7 +135,7 @@ test('in archive mode a topic shows the archive message and no reply box', funct
         ->assertDontSee('Add Comment');
 });
 
-test('author can edit their newest post from its cog menu', function () {
+test('author edits their newest post in place, with the same editor and preview as a new post', function () {
     config(['nexus.recent_edit' => 300]);
     $post = Post::factory()->create([
         'topic_id' => $this->topic->id,
@@ -150,9 +150,113 @@ test('author can edit their newest post from its cog menu', function () {
     visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
         ->click("#post-{$post->id} .dropdown-toggle")
         ->click("#post-{$post->id}-tab-edit")
-        ->fill("#post-{$post->id}-edit textarea[name=\"form[{$post->id}][text]\"]", 'spelling fixed')
-        ->click("#post-{$post->id}-edit button[type=submit]")
-        ->assertSee('spelling fixed');
+        ->assertMissing("#post-{$post->id}-view")
+        ->assertSeeIn("#post-{$post->id}-compose-tab", 'Edit')
+        ->assertMissing('#new-post')
+        ->assertMissing("[data-test=post-{$post->id}-moderator-panel]")
+        ->assertValue("#post-{$post->id}-text", 'speling mistake')
+        ->fill("#post-{$post->id}-text", 'spelling **fixed**')
+        ->click("#post-{$post->id}-preview-tab")
+        ->assertSeeIn("#post-{$post->id}-postPreview", 'fixed')
+        ->click("#post-{$post->id}-edit .d-md-flex input[type=submit][value=\"Save changes\"]")
+        ->assertVisible("#post-{$post->id}-view")
+        ->assertSeeIn("#post-{$post->id}-view", 'fixed')
+        ->assertVisible('#new-post');
 
-    expect($post->fresh()->text)->toBe('spelling fixed');
+    expect($post->fresh()->text)->toBe('spelling **fixed**');
+});
+
+test('Cancel puts the post back unchanged and brings back the new-post editor', function () {
+    config(['nexus.recent_edit' => 300]);
+    $post = Post::factory()->create([
+        'topic_id' => $this->topic->id,
+        'user_id' => $this->normalUser->id,
+        'text' => 'what I meant',
+        'time' => now(),
+    ]);
+
+    actingAs($this->normalUser);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-edit")
+        ->fill("#post-{$post->id}-text", 'something I regret')
+        ->click("#post-{$post->id}-edit .d-md-flex button:text('Cancel')")
+        ->assertVisible("#post-{$post->id}-view")
+        ->assertSeeIn("#post-{$post->id}-view", 'what I meant')
+        ->assertVisible('#new-post')
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-edit")
+        ->assertValue("#post-{$post->id}-text", 'what I meant');
+
+    expect($post->fresh()->text)->toBe('what I meant');
+});
+
+test('choosing View after Edit shows the post again', function () {
+    config(['nexus.recent_edit' => 300]);
+    $post = Post::factory()->create([
+        'topic_id' => $this->topic->id,
+        'user_id' => $this->normalUser->id,
+        'text' => 'second thoughts',
+        'time' => now(),
+    ]);
+
+    actingAs($this->normalUser);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-edit")
+        ->assertMissing("#post-{$post->id}-view")
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-view")
+        ->assertVisible("#post-{$post->id}-view")
+        ->assertMissing("#post-{$post->id}-edit");
+});
+
+test('a moderator edits someone else\'s post with the same editor', function () {
+    $post = Post::factory()->create([
+        'topic_id' => $this->topic->id,
+        'user_id' => $this->normalUser->id,
+        'text' => 'needs tidying',
+        'time' => now()->subDay(),
+    ]);
+
+    actingAs($this->moderator);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->click('#cog-menu-toggle')
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-edit")
+        ->assertMissing("#post-{$post->id}-view")
+        ->assertSeeIn("[data-test=post-{$post->id}-moderator-panel] .card-header", $this->normalUser->username)
+        ->assertSeeIn("[data-test=post-{$post->id}-moderator-panel] .card-header", 'Posted')
+        ->assertSeeIn("#post-{$post->id}-compose-tab", 'Edit')
+        ->assertVisible("#post-{$post->id}-edit .d-md-flex button.btn-danger")
+        ->fill("#post-{$post->id}-text", 'tidied by a moderator')
+        ->click("#post-{$post->id}-edit .d-md-flex input[type=submit][value=\"Save changes\"]")
+        ->assertSeeIn("#post-{$post->id}-view", 'tidied by a moderator');
+
+    expect($post->fresh())
+        ->text->toBe('tidied by a moderator')
+        ->update_user_id->toBe($this->moderator->id);
+});
+
+test('a moderator deletes a post from its editor', function () {
+    $post = Post::factory()->create([
+        'topic_id' => $this->topic->id,
+        'user_id' => $this->normalUser->id,
+        'text' => 'spam spam spam',
+        'time' => now()->subDay(),
+    ]);
+
+    actingAs($this->moderator);
+
+    visit(action([TopicController::class, 'show'], ['topic' => $this->topic]))
+        ->click('#cog-menu-toggle')
+        ->click("#post-{$post->id} .dropdown-toggle")
+        ->click("#post-{$post->id}-tab-edit")
+        ->click("#post-{$post->id}-edit .d-md-flex button.btn-danger")
+        ->assertDontSee('spam spam spam');
+
+    expect(Post::find($post->id))->toBeNull();
 });

@@ -8,11 +8,12 @@
 
         <div class="dropdown-menu dropdown-menu-end">
 
-            <a class="dropdown-item" href="{{ $viewTabLink }}" id="{{ $viewTabId }}" data-bs-toggle="tab"
-                role="tab" aria-controls="{{ ltrim($viewTabLink, '#') }}">View</a>
+            {{-- Bootstrap hides the pane of whichever link is active, so one must match the pane showing --}}
+            <a @class(['dropdown-item', 'active' => ! $editing]) href="{{ $viewTabLink }}" id="{{ $viewTabId }}" data-bs-toggle="tab"
+                role="tab" aria-controls="{{ ltrim($viewTabLink, '#') }}" aria-selected="{{ $editing ? 'false' : 'true' }}">View</a>
 
-            <a class="dropdown-item" href="{{ $editTabLink }}" id="{{ $editTabId }}" data-bs-toggle="tab"
-                role="tab" aria-controls="{{ ltrim($editTabLink, '#') }}">Edit</a>
+            <a @class(['dropdown-item', 'active' => $editing]) href="{{ $editTabLink }}" id="{{ $editTabId }}" data-bs-toggle="tab"
+                role="tab" aria-controls="{{ ltrim($editTabLink, '#') }}" aria-selected="{{ $editing ? 'true' : 'false' }}">Edit</a>
 
         </div>
     </li>

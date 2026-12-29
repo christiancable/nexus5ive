@@ -17,6 +17,7 @@
         'viewTabLink' => "#{$id}-view",
         'editTabId' => "{$id}-tab-edit",
         'editTabLink' => "#{$id}-edit",
+        'editing' => $editing,
     ])
 
     <div class="tab-content" id="{{ $id }}-tabContent">

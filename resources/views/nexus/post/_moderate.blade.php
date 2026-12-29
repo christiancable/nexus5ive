@@ -3,6 +3,6 @@
         @include('nexus.post._view', $post)
     </x-slot:view>
     <x-slot:edit>
-        @include('nexus.post._edit', [$post, $allowDelete])
+        @include('nexus.post._edit', ['post' => $post, 'allowDelete' => $allowDelete ?? false, 'moderating' => $moderating ?? false])
     </x-slot:edit>
 </x-moderate-tabs>

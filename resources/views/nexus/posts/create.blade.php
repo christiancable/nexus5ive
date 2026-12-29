@@ -4,7 +4,10 @@
   </div>
 @endif 
 
-@livewire('post-compose', ['topic' => $topic, 'reply' => $replyingTo])
+{{-- hidden while a post on the page is being edited (resources/js/modules/postEditing.js) --}}
+<div id="new-post">
+    @livewire('post-compose', ['topic' => $topic, 'reply' => $replyingTo])
+</div>
 
 
 

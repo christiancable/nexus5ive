@@ -30,7 +30,8 @@ function openTopicEditTab(Topic $topic): mixed
     return visit('/section/'.$topic->section_id)
         ->click('#cog-menu-toggle')
         ->click("#topic-{$topic->id} .dropdown-toggle")
-        ->click("#topic-{$topic->id}-tab-edit");
+        ->click("#topic-{$topic->id}-tab-edit")
+        ->assertMissing("#topic-{$topic->id}-view");
 }
 
 test('a section moderator who is not an admin can rename a topic', function () {

@@ -91,11 +91,11 @@ class PostEditWindowTest extends TestCase
         $this->postBy($this->moderator, ['time' => now()->subSeconds(30)]);
         $newest = $this->postBy($this->author);
 
-        // the edit form posts to posts.update; the report link elsewhere on the page is a different URL
         $this->actingAs($this->author)
             ->get(route('topic.show', ['topic' => $this->topic->id]))
             ->assertOk()
-            ->assertSee('action="'.route('posts.update', $newest->id).'"', false)
-            ->assertDontSee('action="'.route('posts.update', $older->id).'"', false);
+            ->assertSee('id="post-'.$newest->id.'-edit"', false)
+            ->assertSee('id="post-'.$newest->id.'-text"', false)
+            ->assertDontSee('id="post-'.$older->id.'-edit"', false);
     }
 }
