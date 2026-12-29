@@ -35,9 +35,10 @@ class StoreTopic extends FormRequest
             'title' => 'required',
             'intro' => 'required',
             'section_id' => 'required|numeric|exists:sections,id',
-            'weight' => 'nullable|numeric',
-            'secret' => 'nullable|numeric',
-            'readonly' => 'nullable|numeric',
+            'weight' => 'nullable|integer|min:0',
+            'secret' => 'nullable|boolean',
+            'readonly' => 'nullable|boolean',
+            'sticky' => 'nullable|boolean',
         ];
     }
 
@@ -57,12 +58,19 @@ class StoreTopic extends FormRequest
             return $validated;
         }
 
-        // Force default values for non-moderators
         $section = Section::findOrFail($this->input('section_id'));
+
+        // Nothing is pinned in sections that don't allow it
+        if (! $section->allowsPinnedTopics()) {
+            $validated['sticky'] = false;
+        }
+
+        // Force default values for non-moderators
         if (! $this->user()->canModerate($section)) {
             $validated['secret'] = 0;
             $validated['readonly'] = 0;
             $validated['weight'] = 0;
+            $validated['sticky'] = false;
         }
 
         return $validated;
@@ -71,8 +79,10 @@ class StoreTopic extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => 'Title is required. Think of this as the subject to be discussed',
-            'intro.required' => 'Introduction is required. Give a brief introduction to your topic',
+            'title.required' => 'Give the topic a title: the subject to be discussed.',
+            'intro.required' => 'Write a short introduction to say what the topic is about.',
+            'weight.integer' => 'Order must be a whole number.',
+            'weight.min' => 'Order can\'t be below 0.',
         ];
     }
 }

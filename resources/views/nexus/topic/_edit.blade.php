@@ -48,11 +48,14 @@ $errorBag = 'topicUpdate' . $topic->id;
                 <label class="form-check-label" for="{{ $formName }}[readonly]">Read Only</label>
             </div>
 
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" value="1" id="{{ $formName }}[sticky]"
-                    name="{{ $formName }}[sticky]" {{ $topic->sticky ? 'checked' : '' }}>
-                <label class="form-check-label" for="{{ $formName }}[sticky]">Sticky (Pin to top)</label>
-            </div>
+            {{-- pinning only exists in sections where members start topics --}}
+            @if ($topic->section->allowsPinnedTopics())
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" value="1" id="{{ $formName }}[sticky]"
+                        name="{{ $formName }}[sticky]" {{ $topic->sticky ? 'checked' : '' }}>
+                    <label class="form-check-label" for="{{ $formName }}[sticky]">Sticky (Pin to top)</label>
+                </div>
+            @endif
         </fieldset>
 
         @if (isset($moderatedSections))
