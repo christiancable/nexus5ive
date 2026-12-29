@@ -36,7 +36,7 @@ class RestoreController extends Controller
 
         $trashedSections = $trashedSections->sortByDesc('deleted_at');
         $trashedTopics = $request->user()->trashedTopics;
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Your Archive');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Your Archive');
         $destinationSections = $request->user()->sections()->get();
 
         return view('nexus.restore.index', compact('trashedSections', 'trashedTopics', 'breadcrumbs', 'destinationSections'));

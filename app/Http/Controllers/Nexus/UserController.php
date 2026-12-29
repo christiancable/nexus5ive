@@ -22,12 +22,8 @@ class UserController extends Controller
     public function index(Request $request): View
     {
         // this logic instead becomes showing the view for the userlist
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Viewing list of Users',
-            route('users.index')
-        );
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Users');
+        ActivityHelper::recordActivity($request->user(), 'Viewing list of Users', route: route('users.index'));
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Users');
 
         return view('nexus.users.index', compact('breadcrumbs'));
     }
@@ -46,11 +42,7 @@ class UserController extends Controller
             $user->save();
         }
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            "Examining <em>{$user->username}</em>",
-            route('users.show', ['user' => $user->username])
-        );
+        ActivityHelper::recordActivity($request->user(), 'Examining', $user->username, route('users.show', ['user' => $user->username]));
 
         // get default theme and then the others sorted by name
         $defaultTheme = Theme::firstOrFail();
@@ -80,14 +72,10 @@ class UserController extends Controller
      */
     public function update(UpdateUser $request, User $user): RedirectResponse
     {
-        $input = $request->all();
-        if ($request->user()->cannot('update', $user)) {
-            abort(403);
-        }
+        $input = $request->validated();
 
-        // to prevent setting password to an empty string https://trello.com/c/y1WAxwfb
-        if ($input['password'] != '') {
-            // password must match confirm
+        // a blank password means "keep the current one" https://trello.com/c/y1WAxwfb
+        if (filled($input['password'] ?? null)) {
             $input['password'] = Hash::make($input['password']);
         } else {
             unset($input['password']);

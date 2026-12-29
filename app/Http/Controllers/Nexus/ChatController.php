@@ -17,7 +17,7 @@ class ChatController extends Controller
     {
         Gate::authorize('viewAny', Chat::class);
 
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Chat');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Chat');
         $selectedUser = null;
 
         // if there is not user then an empty $user passed to the controller
@@ -31,11 +31,7 @@ class ChatController extends Controller
             }
         }
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Chat',
-            route('chat.index')
-        );
+        ActivityHelper::recordActivity($request->user(), 'Chat', route: route('chat.index'));
 
         return view('nexus.chat.index', compact('breadcrumbs', 'selectedUser'));
     }

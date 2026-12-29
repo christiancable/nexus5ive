@@ -241,14 +241,28 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->mentions()->whereIn('post_id', Arr::pluck($posts, 'id'))->delete();
     }
 
+    /**
+     * Open moderation reports waiting for this user: every open report for admins, none for anyone else.
+     */
+    public function openReportCount(): int
+    {
+        return $this->isAdmin() ? Report::open()->count() : 0;
+    }
+
+    /**
+     * What the profile menu's badge counts: new comments, unread chats and, for admins, open reports.
+     */
+    public function profileMenuNotificationCount(): int
+    {
+        return $this->newCommentCount() + $this->unreadChatCount() + $this->openReportCount();
+    }
+
+    /**
+     * What the mobile menu button's badge counts: everything behind it, so the profile menu plus mentions.
+     */
     public function notificationCount(): int
     {
-        $count = 0;
-        $count = $count + $this->unreadChatCount();
-        $count = $count + $this->newCommentCount();
-        $count = $count + count($this->mentions);
-
-        return $count;
+        return $this->profileMenuNotificationCount() + $this->mentions()->count();
     }
 
     /**
@@ -270,6 +284,27 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->administrator == true;
+    }
+
+    /**
+     * Admins can moderate every section; everyone else only the sections they moderate.
+     */
+    public function canModerate(Section $section): bool
+    {
+        return $this->isAdmin() || (int) $section->user_id === (int) $this->id;
+    }
+
+    /**
+     * Sections this user can move topics and sections into:
+     * every section for admins, otherwise the sections they moderate.
+     *
+     * @return Collection<int, Section>
+     */
+    public function sectionsToMoveInto(): Collection
+    {
+        $query = $this->isAdmin() ? Section::query() : $this->sections();
+
+        return $query->orderBy('title')->get(['id', 'title']);
     }
 
     public function isGuest(): bool

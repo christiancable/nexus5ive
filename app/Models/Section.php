@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helpers\SoftDeleteCascade;
 use App\Helpers\TreeHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,27 +37,15 @@ class Section extends Model
     {
         parent::boot();
 
-        // Attach event handler for deleting a section
-        Section::deleting(function ($section) {
-
-            /*
-            to keep a cascading delete when using softDeletes we must remove the related models here
-            */
-            $children = ['sections', 'topics'];
-            Log::notice("Deleting Section $section->title - $section->id");
-            foreach ($children as $child) {
-                if ($section->$child()) {
-                    Log::info(" - removing section->$child");
-                    // we need to call delete on the grandchilden to
-                    // trigger their delete() events - seems dumb
-                    foreach ($section->$child as $grandchild) {
-                        $grandchild->delete();
-                    }
-                }
+        // soft deletes don't cascade in the database, so delete the section's child sections
+        // and topics (and their posts) at the section's own deletion time,
+        // which lets a restore bring back only those
+        Section::deleted(function (Section $section) {
+            if (! $section->isForceDeleting()) {
+                Log::notice("Deleting Section $section->title - $section->id");
+                SoftDeleteCascade::deleteSectionChildren($section, $section->deleted_at);
             }
-        });
 
-        Section::deleted(function () {
             TreeHelper::rebuild();
         });
         Section::updated(function () {
@@ -108,6 +97,14 @@ class Section extends Model
         }
 
         return $children;
+    }
+
+    /**
+     * The home section: the top of the section tree, where the BBS starts.
+     */
+    public static function home(): ?Section
+    {
+        return Section::whereNull('parent_id')->orderBy('id')->first();
     }
 
     public function getIsHomeAttribute(): bool

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Nexus;
 
+use App\Enums\TopicReadStatus;
 use App\Helpers\ActivityHelper;
 use App\Helpers\BreadcrumbHelper;
 use App\Helpers\FlashHelper;
@@ -22,12 +23,6 @@ class SectionController extends Controller
      */
     public function store(StoreSection $request): RedirectResponse
     {
-        $parentSection = Section::findOrFail(request('parent_id'));
-
-        if ($request->user()->cannot('create', $parentSection)) {
-            abort(403);
-        }
-
         $section = Section::create([
             'user_id' => $request->user()->id,
             'parent_id' => request('parent_id'),
@@ -45,7 +40,7 @@ class SectionController extends Controller
      */
     public function index(Request $request): RedirectResponse
     {
-        $section = Section::firstOrFail();
+        $section = Section::home() ?? abort(404);
 
         return redirect(route('section.show', ['section' => $section->id]));
     }
@@ -73,28 +68,21 @@ class SectionController extends Controller
         // load some counts too
         $section->loadCount('sections');
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            "Browsing <em>{$section->title}</em>",
-            route('section.show', ['section' => $section->id])
-        );
+        ActivityHelper::recordActivity($request->user(), 'Browsing', $section->title, route('section.show', ['section' => $section->id]));
 
         // if the user can moderate the section then they could potentially update subsections
-        if ($section->moderator->id === $request->user()->id) {
+        // moderators and admins can edit this section's topics and sub sections, and move them elsewhere
+        if ($request->user()->canModerate($section)) {
             $potentialModerators = User::verified()->orderBy('username')->get(['id', 'username'])->pluck('username', 'id')->toArray();
-            $moderatedSections = $request->user()
-                ->sections()
-                ->select('title', 'id')
-                ->get()
-                ->pluck('title', 'id')
-                ->toArray();
+            $moveDestinations = $request->user()->sectionsToMoveInto();
         } else {
             $potentialModerators = [];
-            $moderatedSections = [];
+            $moveDestinations = collect();
         }
+        $moderatedSections = $moveDestinations->pluck('title', 'id')->toArray();
         $breadcrumbs = BreadcrumbHelper::breadcrumbForSection($section);
 
-        return view('nexus.sections.index', compact('section', 'topics', 'breadcrumbs', 'potentialModerators', 'moderatedSections'));
+        return view('nexus.sections.index', compact('section', 'topics', 'breadcrumbs', 'potentialModerators', 'moderatedSections', 'moveDestinations'));
     }
 
     /**
@@ -102,20 +90,15 @@ class SectionController extends Controller
      */
     public function update(UpdateSection $request, Section $section): RedirectResponse
     {
-        // can user update the details?
-        if ($request->user()->cannot('update', $section)) {
-            abort(403);
-        }
-
-        $formName = "section{$section->id}";
+        $fields = $request->fields();
         $updatedSectionDetails = [
             'id' => $section->id,
-            'intro' => $request->validated()['form'][$formName]['intro'],
-            'parent_id' => $request->validated()['form'][$formName]['parent_id'],
-            'title' => $request->validated()['form'][$formName]['title'],
-            'user_id' => $request->validated()['form'][$formName]['user_id'],
-            'weight' => $request->validated()['form'][$formName]['weight'],
-            'allow_user_topics' => (bool) ($request->validated()['form'][$formName]['allow_user_topics'] ?? false),
+            'intro' => $fields['intro'] ?? null,
+            'parent_id' => $fields['parent_id'] ?? null,
+            'title' => $fields['title'],
+            'user_id' => $fields['user_id'],
+            'weight' => $fields['weight'] ?? null,
+            'allow_user_topics' => (bool) ($fields['allow_user_topics'] ?? false),
         ];
 
         // do not set parent for home section
@@ -168,13 +151,9 @@ class SectionController extends Controller
     {
         $heading = 'Latest Posts';
         $topics = TopicHelper::recentTopics();
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility($heading);
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility($heading);
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Viewing <em>Latest posts</em>',
-            route('latest')
-        );
+        ActivityHelper::recordActivity($request->user(), 'Viewing', 'Latest posts', route('latest'));
 
         return view('nexus.topics.unread', compact('topics', 'breadcrumbs'));
     }
@@ -185,15 +164,12 @@ class SectionController extends Controller
     public function leap(Request $request): RedirectResponse
     {
         $views = View::subscribed()
-            ->with('topic')
+            ->with(['topic' => fn ($query) => $query->withLatestPostTime()])
             ->where('user_id', $request->user()->id)
             ->get();
 
-        $updatedView = $views->first(function ($view) {
-            $postTime = $view->topic->most_recent_post_time;
-
-            return $postTime && $view->latest_view_date->timestamp != $postTime->timestamp;
-        });
+        $updatedView = $views->first(fn (View $view) => $view->topic !== null
+            && TopicReadStatus::for($view, $view->topic->most_recent_post_time) === TopicReadStatus::NewPosts);
 
         if ($updatedView != null) {
             $destinationTopic = $updatedView->topic;
@@ -219,9 +195,7 @@ Markdown;
             $message = 'No updated topics found. Why not start a new conversation or read more sections?';
             FlashHelper::showAlert($message, 'warning');
 
-            // redirect to main menu
-
-            $home = Section::firstOrFail();
+            $home = Section::home() ?? abort(404);
 
             return redirect()->route('section.show', ['section' => $home->id]);
         }

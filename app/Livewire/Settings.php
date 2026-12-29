@@ -87,13 +87,7 @@ class Settings extends Component
             abort(403);
         }
 
-        // unset any modes set to default
-        Mode::where('active', true)->update(['active' => false]);
-
-        // set the chosen mode as the new default
-
-        $this->currentMode->active = true;
-        $this->currentMode->save();
+        $this->currentMode->activate();
 
         $message = "Setting BBS Mode to **{$this->currentMode->name}**";
 

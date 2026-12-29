@@ -36,87 +36,12 @@ class PostControllerTest extends TestCase
         $this->author = User::factory()->forTheme()->create();
         $this->unrelatedUser = User::factory()->forTheme()->create();
 
-        $home = Section::factory()->for($this->admin, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($this->admin, 'moderator')->home()->create();
         $section = Section::factory()->for($this->moderator, 'moderator')->for($home, 'parent')->create();
         $this->topic = Topic::factory()->for($section)->create();
         $this->post = Post::factory()->for($this->topic)->for($this->author, 'author')->create(['time' => now()]);
 
         Config::set('nexus.recent_edit', 300);
-    }
-
-    private function updatePayload(Post $post, array $overrides = []): array
-    {
-        return array_merge([
-            'id' => $post->id,
-            'form' => [
-                $post->id => [
-                    'text' => 'Updated text',
-                    'title' => 'Updated title',
-                ],
-            ],
-        ], $overrides);
-    }
-
-    // update
-
-    #[Test]
-    public function admin_can_update_post(): void
-    {
-        $response = $this->actingAs($this->admin)
-            ->put(route('posts.update', $this->post), $this->updatePayload($this->post));
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('posts', ['id' => $this->post->id, 'text' => 'Updated text']);
-    }
-
-    #[Test]
-    public function moderator_can_update_post(): void
-    {
-        $response = $this->actingAs($this->moderator)
-            ->put(route('posts.update', $this->post), $this->updatePayload($this->post));
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('posts', ['id' => $this->post->id, 'text' => 'Updated text']);
-    }
-
-    #[Test]
-    public function author_can_update_their_recent_post(): void
-    {
-        $response = $this->actingAs($this->author)
-            ->put(route('posts.update', $this->post), $this->updatePayload($this->post));
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('posts', ['id' => $this->post->id, 'text' => 'Updated text']);
-    }
-
-    #[Test]
-    public function unrelated_user_cannot_update_post(): void
-    {
-        $response = $this->actingAs($this->unrelatedUser)
-            ->put(route('posts.update', $this->post), $this->updatePayload($this->post));
-
-        $response->assertStatus(403);
-    }
-
-    #[Test]
-    public function update_requires_text(): void
-    {
-        $payload = $this->updatePayload($this->post);
-        $payload['form'][$this->post->id]['text'] = '';
-
-        $response = $this->actingAs($this->admin)
-            ->put(route('posts.update', $this->post), $payload);
-
-        $response->assertSessionHasErrorsIn('postUpdate'.$this->post->id, "form.{$this->post->id}.text");
-    }
-
-    #[Test]
-    public function update_redirects_back_on_success(): void
-    {
-        $response = $this->actingAs($this->admin)
-            ->put(route('posts.update', $this->post), $this->updatePayload($this->post));
-
-        $response->assertRedirect();
     }
 
     // destroy

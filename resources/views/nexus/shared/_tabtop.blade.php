@@ -1,20 +1,13 @@
+{{--
+    The cog above a record: one button that switches its edit form on and off (resources/js/modules/cogMenu.js).
+    It stays highlighted while the form is showing.
+--}}
 <ul class="nav nav-pills justify-content-end mb-1 cog-menu {{ $forceCogMenu ?? 'd-none' }}">
-
-    <li class="nav-item dropdown">
-        <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" aria-haspopup="true"
-            aria-expanded="false">
-            <x-heroicon-o-cog-6-tooth class="icon_mini" aria-hidden="true" /><span class="visually-hidden">Settings</span>
-        </a>
-
-        <div class="dropdown-menu dropdown-menu-end">
-
-            <a class="dropdown-item" href="{{ $viewTabLink }}" id="{{ $viewTabId }}" data-bs-toggle="tab"
-                role="tab" aria-controls="{{ $viewTabId }}">View</a>
-
-            <a class="dropdown-item" href="{{ $editTabLink }}" id="{{ $editTabId }}" data-bs-toggle="tab"
-                role="tab" aria-controls="{{ $editTabId }}">Edit</a>
-
-        </div>
+    <li class="nav-item">
+        <button type="button" @class(['nav-link', 'active' => $editing]) id="{{ $editTabId }}"
+            data-edit-toggle data-view-pane="{{ $viewPaneId }}" data-edit-pane="{{ $editPaneId }}"
+            aria-controls="{{ $editPaneId }}" aria-pressed="{{ $editing ? 'true' : 'false' }}" title="Edit">
+            <x-heroicon-o-cog-6-tooth class="icon_mini" aria-hidden="true" /><span class="visually-hidden">Edit</span>
+        </button>
     </li>
-
 </ul>

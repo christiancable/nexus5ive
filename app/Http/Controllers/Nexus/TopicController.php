@@ -16,6 +16,7 @@ use App\Models\Section;
 use App\Models\Topic;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TopicController extends Controller
@@ -29,7 +30,7 @@ class TopicController extends Controller
 
         // If the user is not the section moderator, create an initial post
         $section = Section::findOrFail($topic->section_id);
-        if ($request->user()->id !== $section->moderator->id && ! $request->user()->administrator) {
+        if (! $request->user()->canModerate($section)) {
             Post::create([
                 'title' => $topic->title,
                 'text' => $topic->intro,
@@ -57,17 +58,15 @@ class TopicController extends Controller
         // get the previously read progress so we can indicate this in the view
         $readProgress = ViewHelper::getReadProgress($request->user(), $topic);
 
+        // topicStatus and updateReadProgress both need it
+        $topic->loadLatestPostTime();
+
         // get the subscription status
-        $topicStatus = ViewHelper::getTopicStatus($request->user(), $topic);
-        $unsubscribed = $topicStatus['unsubscribed'];
+        $unsubscribed = ! ViewHelper::topicStatus($request->user(), $topic)->isSubscribed();
 
         ViewHelper::updateReadProgress($request->user(), $topic);
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            "Reading <em>{$topic->title}</em>",
-            route('topic.show', ['topic' => $topic->id])
-        );
+        ActivityHelper::recordActivity($request->user(), 'Reading', $topic->title, route('topic.show', ['topic' => $topic->id]));
 
         // if replying then include a copy of what we are replying to
         $replyingTo = null;
@@ -102,8 +101,7 @@ class TopicController extends Controller
      */
     public function update(UpdateTopic $request, Topic $topic): RedirectResponse
     {
-        $formName = "topicUpdate{$topic->id}";
-        $topicDetails = $request->validated()[$formName];
+        $topicDetails = $request->fields();
 
         // if the user is moving the topic then we need futher authorization
         if ($topic->section_id !== (int) $topicDetails['section_id']) {
@@ -113,14 +111,14 @@ class TopicController extends Controller
             }
         }
 
-        $topic->update($topicDetails);
+        // saving the topic and un-sticking the others happen together, or not at all
+        DB::transaction(function () use ($topic, $topicDetails): void {
+            $topic->update($topicDetails);
 
-        // If this topic is being made sticky, remove sticky from other topics in the section
-        if ($topicDetails['sticky'] ?? false) {
-            Topic::where('section_id', $topic->section_id)
-                ->where('id', '!=', $topic->id)
-                ->update(['sticky' => false]);
-        }
+            if ($topicDetails['sticky'] ?? false) {
+                $topic->unstickOtherTopicsInSection();
+            }
+        });
 
         return redirect()->route('section.show', ['section' => $topic->section_id]);
     }
@@ -167,7 +165,7 @@ class TopicController extends Controller
 
         $message = '**Success!** all subscribed topics are now marked as read';
         FlashHelper::showAlert($message, 'success');
-        $home = Section::firstOrFail();
+        $home = Section::home() ?? abort(404);
 
         return redirect()->route('section.show', ['section' => $home->id]);
     }

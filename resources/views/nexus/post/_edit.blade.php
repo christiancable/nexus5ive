@@ -1,48 +1,37 @@
-<?php
-$formName = $post->id;
-$errorBag = 'postUpdate' . $post->id;
-?>
+{{--
+    Editing a post uses the same editor as writing one.
+    Moderators edit inside a panel whose header says whose post it is and when it was written;
+    authors editing their own latest post get the editor on its own.
+--}}
+@php
+    $moderating = $moderating ?? false;
+    $deleteForm = ($allowDelete ?? false) ? "post-{$post->id}-delete" : null;
+    $editor = ['topic' => $post->topic, 'post' => $post, 'deleteForm' => $deleteForm];
+@endphp
 
-<div class="mb-3">
-    <form action="{{ route('posts.update', $post->id) }}" method="POST" class="form" name="{{ $formName }}">
+@if ($moderating)
+    <div class="card border-primary mt-3 mb-3" data-test="post-{{ $post->id }}-moderator-panel">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-1">
+            <div>
+                @if ($anonymous ?? false)
+                    Unknown User
+                @else
+                    <x-profile-link :user="$post->author"/> <span class="text-muted">&ndash;</span> {{ $post->popname }}
+                @endif
+            </div>
+            <small class="text-muted">Posted {{ $post->displayTime($anonymous ?? false) }}</small>
+        </div>
+        <div class="card-body pb-0">
+            @livewire('post-compose', $editor, key('post-edit-'.$post->id))
+        </div>
+    </div>
+@else
+    @livewire('post-compose', $editor, key('post-edit-'.$post->id))
+@endif
+
+@if ($deleteForm)
+    <form id="{{ $deleteForm }}" action="{{ route('posts.destroy', ['post' => $post->id]) }}" method="POST" class="d-none">
         @csrf
-        @method('PATCH')
-        <input type="hidden" name="id" value="{{ $post->id }}">
-
-        <div class="mb-3">
-            <input type="text" name="form[{{ $formName }}][title]" value="{{ $post->title }}"
-                class="form-control" placeholder="Subject">
-        </div>
-
-        <div class="mb-3">
-            <textarea name="form[{{ $formName }}][text]" class="form-control">{{ $post->text }}</textarea>
-        </div>
-
-        <div class="d-flex flex-row-reverse justify-content-between bd-highlight">
-            <div class="mb-3 ms-2">
-                <x-ui.button variant="success" type="submit">
-                    <x-heroicon-s-pencil class="icon_mini me-1" aria-hidden="true" />Save Changes
-                </x-ui.button>
-            </div>
-        </form>
-        
-        @if ($allowDelete)
-        <form action="{{ route('posts.destroy', ['post' => $post->id]) }}" method="POST">
-            @csrf
-            @method('DELETE')
-            <div class="mb-3">
-                <x-ui.button variant="danger" type="submit">
-                    <x-heroicon-s-trash class="icon_mini me-1" aria-hidden="true" />Delete
-                </x-ui.button>
-            </div>
-        </form>
-    @endif
-        
-        
-        </div>
-        
-</div>
-
-@if ($errors->$errorBag->any())
-    @include('nexus.forms._errors', ['errors' => $errors->$errorBag->all()])
+        @method('DELETE')
+    </form>
 @endif

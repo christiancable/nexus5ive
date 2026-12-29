@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Nexus;
 
+use App\Enums\ReportStatus;
 use App\Helpers\BreadcrumbHelper;
 use App\Helpers\FlashHelper;
 use App\Http\Controllers\Controller;
@@ -21,20 +22,21 @@ class ReportController extends Controller
      */
     public function index(Request $request): View
     {
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Moderation');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Moderation');
 
         $query = Report::query();
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+        $status = ReportStatus::tryFrom((string) $request->input('status'));
+        if ($status !== null) {
+            $query->where('status', $status);
         }
 
         $totals = [
             'all' => Report::count(),
         ];
 
-        foreach (Report::STATUSES as $key => $label) {
-            $totals[$key] = Report::where('status', $key)->count();
+        foreach (ReportStatus::cases() as $case) {
+            $totals[$case->value] = Report::where('status', $case)->count();
         }
 
         $reports = $query->orderBy('created_at', 'desc')->paginate(15);
@@ -60,7 +62,7 @@ class ReportController extends Controller
         $reportable = $modelClass::findOrFail($id);
 
         $report = new Report;
-        $report->status = 'new';
+        $report->status = ReportStatus::New;
         $report->reason = $validated['reason'];
         $report->details = $validated['details'] ?? null;
         $report->reported_content_snapshot = $reportable->toArray();
@@ -89,20 +91,17 @@ class ReportController extends Controller
     {
         $report->load('reportable', 'reporter');
 
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('View Report');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('View Report');
 
         $postPreview = null;
         if ($report->reportable_type === Post::class) {
             $postPreview = $report->reportable;
         }
 
-        $statusOptions = Report::STATUSES;
-
         return view('nexus.admin.reports.show', [
             'breadcrumbs' => $breadcrumbs,
             'report' => $report,
             'postPreview' => $postPreview,
-            'statusOptions' => $statusOptions,
         ]);
     }
 
@@ -113,14 +112,20 @@ class ReportController extends Controller
 
     public function update(UpdateReport $request, Report $report): RedirectResponse
     {
-        $report->status = $request->input('status');
-        $report->save();
+        $status = ReportStatus::from($request->validated('status'));
 
-        if ($request->filled('moderator_note')) {
+        // the moderator handling a report is whoever last changed its status
+        if ($status !== $report->status) {
+            $report->status = $status;
+            $report->moderator_id = $request->user()->id;
+            $report->save();
+        }
+
+        if (filled($request->validated('moderator_note'))) {
             $report->moderationNotes()->create([
                 'user_id' => $request->user()->id,
                 'user_name' => $request->user()->username ?? 'System',
-                'note' => $request->input('moderator_note'),
+                'note' => $request->validated('moderator_note'),
             ]);
         }
 

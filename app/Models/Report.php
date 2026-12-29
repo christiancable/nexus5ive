@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ReportStatus;
 use App\Helpers\TopicHelper;
 use Database\Factories\ReportFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property-read Model $reportable
+ * @property ReportStatus $status
  */
 class Report extends Model
 {
@@ -22,12 +24,7 @@ class Report extends Model
 
     protected $casts = [
         'reported_content_snapshot' => 'json',
-    ];
-
-    public const STATUSES = [
-        'new' => 'New',
-        'under_review' => 'Under Review',
-        'closed' => 'Closed',
+        'status' => ReportStatus::class,
     ];
 
     public const REASONS = [
@@ -65,7 +62,7 @@ class Report extends Model
      */
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->whereNot('status', 'closed');
+        return $query->whereNot('status', ReportStatus::Closed);
     }
 
     /**
@@ -73,7 +70,7 @@ class Report extends Model
      */
     public function scopeClosed(Builder $query): Builder
     {
-        return $query->where('status', 'closed');
+        return $query->where('status', ReportStatus::Closed);
     }
 
     /**
@@ -90,17 +87,12 @@ class Report extends Model
 
     public function getStatusBadgeClassAttribute(): string
     {
-        return match ($this->status) {
-            'new' => 'bg-warning text-dark',
-            'under_review' => 'bg-info text-dark',
-            'closed' => 'bg-dark',
-            default => 'bg-light text-dark',
-        };
+        return $this->status->badgeClass();
     }
 
     public function getStatusLabelAttribute(): string
     {
-        return self::STATUSES[$this->status] ?? 'Unknown';
+        return $this->status->label();
     }
 
     public function getReasonLabelAttribute(): string

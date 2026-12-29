@@ -53,8 +53,10 @@ php artisan tinker
 ### `NEXUS_ARCHIVE_MODE` (global lockout)
 
 `NEXUS_ARCHIVE_MODE=true` in `.env` registers a `Gate::before()` hook that returns
-`false` for `create`, `update`, `delete`, and `restore` abilities for **every** user,
-including the admin. It is a hard maintenance lockout.
+`false` for every write ability (`create`, `update`, `delete`, `restore`, `forceDelete`,
+`move` and `reply`, listed in `AppServiceProvider::ARCHIVE_MODE_DENIED_ABILITIES`) for
+**every** user, including the admin. It is a hard maintenance lockout. Topics show as
+closed with the `nexus.topic.closed.archive` message.
 
 ```
 NEXUS_ARCHIVE_MODE=true   # nobody can write, including admins
@@ -164,10 +166,10 @@ with policies):
 `app/Providers/AppServiceProvider.php` — `Gate::before()` hook:
 
 ```php
-Gate::before(function (User $user, string $ability) {
-    if (config('nexus.archive_mode') && in_array($ability, [
-        'create', 'update', 'delete', 'restore',
-    ])) {
+public const ARCHIVE_MODE_DENIED_ABILITIES = ['create', 'update', 'delete', 'restore', 'forceDelete', 'move', 'reply'];
+
+Gate::before(function ($user, string $ability) {
+    if (config('nexus.archive_mode') && in_array($ability, self::ARCHIVE_MODE_DENIED_ABILITIES, true)) {
         return false; // deny all write actions for everyone, including admins
     }
 });

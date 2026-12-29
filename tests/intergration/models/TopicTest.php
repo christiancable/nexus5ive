@@ -27,7 +27,7 @@ class TopicTest extends TestCase
         $this->sysop = User::factory()->create();
         $this->home = Section::factory()
             ->for($this->sysop, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
     }
 
     #[Test]

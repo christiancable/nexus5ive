@@ -16,11 +16,8 @@ class ModeController extends Controller
      */
     public function index(Request $request): View
     {
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Updating Default Theme',
-        );
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Default Theme');
+        ActivityHelper::recordActivity($request->user(), 'Updating Default Theme');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Default Theme');
 
         return view(
             'nexus.admin.modes.index',

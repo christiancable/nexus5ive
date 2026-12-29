@@ -52,6 +52,39 @@ vendor/bin/phpstan analyse
 
 **Controllers** are RESTful and located in `app/Http/Controllers/Nexus/`.
 
+### State: one explicit definition, not scattered flags
+
+When a record can be in several states, or a rule decides what a user may do, define the states and rules once, and name them. Don't rebuild them from booleans and date comparisons in each controller, view or Livewire component. Before writing a condition, look for an existing one below and use or extend it.
+
+- **Read state:** `App\Enums\TopicReadStatus` (`NeverRead`, `Read`, `NewPosts`, `Unsubscribed`) is the only definition of "has new posts". Topic listings, the topic page and Next (leap) all use `TopicReadStatus::for($view, $latestPostTime)`.
+- **Rules as named methods on the model:**
+  - `Post::isEditableByAuthor($user)`: the author's edit window.
+  - `User::canModerate($section)`: admins moderate every section.
+  - `User::sectionsToMoveInto()`.
+  - `Section::home()`: the top-level section. Never use `Section::first()`.
+  - `User::notificationCount()` and the related badge counts.
+  - Policies and Blade both call these methods instead of repeating the condition.
+- **Mode-wide rules live in the gate:** the archive-mode deny list is `AppServiceProvider::ARCHIVE_MODE_DENIED_ABILITIES`, applied in `Gate::before`. Views check `@can`, not the mode.
+- **Livewire UI state** is one named property with constants, not a set of booleans. For example, `PostCompose::$tab` holds `TAB_COMPOSE` or `TAB_PREVIEW`.
+- **Changes that touch several rows happen in one transaction, behind one method:** `Mode::activate()`, `Topic::unstickOtherTopicsInSection()` (called inside the update transaction), `ChatHelper::sendMessage()`.
+- **Soft-delete cascades and restores go through `SoftDeleteCascade` and `RestoreHelper`.** Children share their parent's `deleted_at`, so a restore brings back exactly what was deleted with it.
+
+### Remove duplication by reusing the shared piece
+
+When the same logic or markup turns up a second time, move it into one place and make every caller use it. Check for an existing one first:
+
+- **Authorization belongs in the Form Request's `authorize()`** (using the route-bound model, `$this->route('topic')`), and in policies. Don't repeat checks in controllers.
+- **Inline edit forms** (topic, section) use the `InlineEditForm` request trait, which provides per-record field paths and error bags, plus `$request->fields()`.
+- **Writing and editing posts** both use the `PostCompose` Livewire component (pass `post` to edit), so new posts and edits share the same Compose/Preview editor.
+- **Editing in place** uses the `<x-moderate-tabs>` component. The design language: a page-wide **switch** (`_editToggle`, labelled "Moderate" on topics and "Edit" on sections) shows the cogs, and each item's **cog** button switches that one item between view and edit. It stays highlighted while editing. An author's own latest post shows its cog without the switch.
+- **Breadcrumbs** come from `BreadcrumbHelper`'s `breadcrumbFor*` methods, built from one trail builder.
+- **Activity tracking:** call `ActivityHelper::recordActivity($user, $action, $subject, $route)`. Pass plain text; it escapes the text itself. Never build HTML for it, because Who is Online prints it raw.
+- **The search menu tree:** read it through `TreeHelper::cached()` and rebuild it with `TreeHelper::rebuild()`.
+- **A topic's latest post time:** add `Topic::withLatestPostTime()` to a query that loads many topics, rather than calling `most_recent_post_time` once per topic.
+- **Tests:** use factory states rather than hand-written overrides. For example, `Section::factory()->home()` for a top-level section.
+
+Leave alone duplication that only looks alike. If the setups really differ (different users, names or data), a shared abstraction just moves the differences into parameters. Keep each refactor PR to one kind of duplication, and give it a test that pins the behaviour before and after.
+
 ## Configuration
 
 BBS-specific settings are in `config/nexus.php`. Key env vars:
@@ -67,7 +100,26 @@ php artisan nexus:install      # Initialize BBS
 php artisan nexus:theme add --name=Excelsior --path='/css/excelsior.css'
 php artisan nexus:theme remove --name=minty
 php artisan nexus:unverified   # List unverified users
+php artisan nexus:ban {username} [--unban]   # Ban a user (can't log in, signed out) or lift a ban
 ```
+
+## Query Benchmark
+
+`nexus:benchmark` (`app/Console/Commands/NexusBenchmark.php`) measures the hot queries and pages before and after a migration. Use it to confirm any index or query-performance change.
+
+```bash
+sail artisan nexus:benchmark                          # Benchmark the default migration (posts ordering indexes)
+sail artisan nexus:benchmark --migration=database/migrations/<file>.php
+sail artisan nexus:benchmark --fresh --posts=500000   # Re-seed with a bigger dataset
+sail artisan nexus:benchmark --iterations=30          # More timed runs per benchmark (median is reported)
+```
+
+- It seeds and migrates its own scratch database (default `testing_benchmark`; the name must start with `testing`, because Sail's DB user may only create `testing*` databases). It never touches the app or test data, and it refuses to run in production.
+- The first run seeds 300 users, 40 sections, 2,000 topics, 300k posts (power-law skew, so a few topics hold most posts) and 30k views, which takes about 90 s. Later runs reuse the data unless you pass `--fresh` or a larger `--posts`.
+- It rolls back the `--migration` under test and times every benchmark, then re-applies it and times them again. It prints median ms, query count, speedup, and the index MySQL picks (`EXPLAIN`) for each benchmark's slowest SELECT.
+- Each benchmark warms up once before timing so caches (tree, section latest post) are warm, as in production. Request benchmarks go through the HTTP kernel as a seeded user and fail if the status is unexpected.
+- To add a benchmark, add an entry to `benchmarks()`: `run` (required), `setup` (untimed, before every run) and `expect` (HTTP status). Worst-case targets are chosen in `pickTargets()`.
+- Tests: `tests/Feature/NexusBenchmarkCommandTest.php` (runs a tiny `--posts=2000` benchmark).
 
 ## Git Workflow
 

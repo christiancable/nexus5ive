@@ -24,7 +24,7 @@ class SearchControllerTest extends TestCase
 
         // Home section required for breadcrumbs
         $owner = User::factory()->forTheme()->create();
-        Section::factory()->for($owner, 'moderator')->create(['parent_id' => null]);
+        Section::factory()->for($owner, 'moderator')->home()->create();
     }
 
     // index

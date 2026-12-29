@@ -32,13 +32,8 @@ class PostPolicy
             return false;
         }
 
-        // admins can always create new posts
-        if ($user->administrator) {
-            return true;
-        }
-
-        // moderators can always create new posts in topics they moderate
-        if ($user->id === $topic->section->moderator->id) {
+        // admins and moderators can always create new posts in topics they moderate
+        if ($user->canModerate($topic->section)) {
             return true;
         }
 
@@ -62,28 +57,13 @@ class PostPolicy
      */
     public function update(User $user, Post $post)
     {
-        // admins can always edit posts
-        if ($user->administrator) {
+        // admins and moderators can always edit posts in topics they moderate
+        if ($user->canModerate($post->topic->section)) {
             return true;
         }
 
-        // moderators can always delete posts in topics they moderate
-        if ($user->id === $post->topic->section->moderator->id) {
-            return true;
-        }
-
-        // is this the most recent post in this topic, is it by the logged in user and is it recent
-        $latestPost = $post->topic->posts->last();
-
-        if (
-            ($post['id'] === $latestPost['id']) &&
-            ($post->author->id == $user->id) &&
-            ($post->time->diffInSeconds() <= config('nexus.recent_edit'))
-        ) {
-            return true;
-        }
-
-        return false;
+        // authors can edit their newest post in a topic for a short while
+        return $post->isEditableByAuthor($user);
     }
 
     /**
@@ -93,16 +73,7 @@ class PostPolicy
      */
     public function delete(User $user, Post $post)
     {
-        // admins can always delete posts
-        if ($user->administrator) {
-            return true;
-        }
-
-        // moderators can always delete posts in topics they moderate
-        if ($user->id === $post->topic->section->moderator->id) {
-            return true;
-        }
-
-        return false;
+        // admins and moderators can always delete posts in topics they moderate
+        return $user->canModerate($post->topic->section);
     }
 }

@@ -5,6 +5,7 @@ use App\Models\Post;
 use App\Models\Section;
 use App\Models\Topic;
 use App\Models\User;
+
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
@@ -13,7 +14,7 @@ beforeEach(function () {
 
     $this->home = Section::factory()
         ->for($this->moderator, 'moderator')
-        ->create(['parent_id' => null]);
+        ->home()->create();
 
     $this->section = Section::factory()
         ->for($this->moderator, 'moderator')
@@ -26,7 +27,7 @@ test('section edit form has allow user topics checkbox', function () {
 
     $page = visit(action([SectionController::class, 'show'], ['section' => $this->section]));
 
-    $page->script("document.querySelector('#section-edit{$this->section->id}').classList.add('show', 'active');");
+    $page->script("document.querySelector('#section-heading-{$this->section->id}-edit').classList.add('show', 'active');");
 
     $page->assertPresent('#allow_user_topics_'.$this->section->id)
         ->assertSee('Allow all users to create topics');

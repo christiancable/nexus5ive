@@ -9,12 +9,16 @@ use Illuminate\Validation\Rule;
 
 class UpdateSection extends FormRequest
 {
+    use InlineEditForm;
+
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return true;
+        $section = $this->route('section');
+
+        return $section instanceof Section && $this->user()->can('update', $section);
     }
 
     /**
@@ -22,27 +26,22 @@ class UpdateSection extends FormRequest
      */
     public function rules(): array
     {
-        $id = $this->request->all()['id'] ?? '';
-        $formName = "section{$id}";
-        $this->errorBag = 'sectionUpdate'.$id;
-
         $rules = [
-            "form.{$formName}.title" => 'required',
-            "form.{$formName}.user_id" => 'required|numeric',
-            "form.{$formName}.title" => 'required',
-            "form.{$formName}.intro" => 'nullable',
-            "form.{$formName}.parent_id" => 'numeric|nullable',
-            "form.{$formName}.weight" => 'numeric|nullable',
-            "form.{$formName}.allow_user_topics" => 'nullable',
+            $this->field('title') => 'required',
+            $this->field('user_id') => 'required|numeric',
+            $this->field('intro') => 'nullable',
+            $this->field('parent_id') => 'numeric|nullable',
+            $this->field('weight') => 'numeric|nullable',
+            $this->field('allow_user_topics') => 'nullable',
         ];
 
-        $section = Section::findOrFail($id);
+        /** @var Section $section */
+        $section = $this->editedRecord();
         if (! $section->is_home) {
-            // check if this is a valid parent
-            $descendants = $section->allChildSections();
-            $descendantsIDs = Arr::flatten($descendants->pluck('id')->toArray());
+            // a section cannot be moved inside itself or one of its own sub sections
+            $descendantsIDs = Arr::flatten($section->allChildSections()->pluck('id')->toArray());
 
-            $rules["form.{$formName}.parent_id"] = [
+            $rules[$this->field('parent_id')] = [
                 'required',
                 'numeric',
                 'exists:sections,id',
@@ -56,11 +55,23 @@ class UpdateSection extends FormRequest
 
     public function messages(): array
     {
-        $id = $this->request->all()['id'] ?? '';
-        $formName = "section{$id}";
-
         return [
-            "form.{$formName}.title.required" => 'Section Title is required',
+            $this->field('title').'.required' => 'Section Title is required',
         ];
+    }
+
+    protected function routeParameter(): string
+    {
+        return 'section';
+    }
+
+    protected function fieldPath(int|string $id): string
+    {
+        return "form.section{$id}";
+    }
+
+    protected function errorBagName(int|string $id): string
+    {
+        return "sectionUpdate{$id}";
     }
 }

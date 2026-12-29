@@ -26,7 +26,7 @@ class ReportControllerTest extends TestCase
         parent::setUp();
 
         $owner = User::factory()->forTheme()->create();
-        $home = Section::factory()->for($owner, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($owner, 'moderator')->home()->create();
         $section = Section::factory()->for($owner, 'moderator')->for($home, 'parent')->create();
         $topic = Topic::factory()->for($section)->create();
         $this->post = Post::factory()->for($topic)->for($owner, 'author')->create();
@@ -140,5 +140,103 @@ class ReportControllerTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('status');
+    }
+
+    private function reportWithStatus(string $status): Report
+    {
+        return Report::factory()->create([
+            'reportable_type' => Post::class,
+            'reportable_id' => $this->post->id,
+            'reason' => 'spam',
+            'status' => $status,
+        ]);
+    }
+
+    #[Test]
+    public function changing_the_status_records_the_moderator(): void
+    {
+        $report = $this->reportWithStatus('new');
+
+        $this->actingAs($this->admin)->put(route('reports.update', $report), ['status' => 'under_review']);
+
+        $this->assertDatabaseHas('reports', [
+            'id' => $report->id,
+            'status' => 'under_review',
+            'moderator_id' => $this->admin->id,
+        ]);
+    }
+
+    #[Test]
+    public function adding_a_note_without_changing_the_status_keeps_the_moderator(): void
+    {
+        $report = $this->reportWithStatus('under_review');
+
+        $this->actingAs($this->admin)
+            ->put(route('reports.update', $report), ['status' => 'under_review', 'moderator_note' => 'Checked the thread'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($report->fresh()->moderator_id);
+        $this->assertDatabaseHas('moderation_notes', ['report_id' => $report->id, 'note' => 'Checked the thread']);
+    }
+
+    #[Test]
+    public function a_report_cannot_go_back_to_new(): void
+    {
+        $report = $this->reportWithStatus('closed');
+
+        $this->actingAs($this->admin)
+            ->put(route('reports.update', $report), ['status' => 'new'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertDatabaseHas('reports', ['id' => $report->id, 'status' => 'closed']);
+    }
+
+    #[Test]
+    public function a_closed_report_can_be_reopened_for_review(): void
+    {
+        $report = $this->reportWithStatus('closed');
+
+        $this->actingAs($this->admin)
+            ->put(route('reports.update', $report), ['status' => 'under_review'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('reports', ['id' => $report->id, 'status' => 'under_review']);
+    }
+
+    #[Test]
+    public function moderator_notes_are_limited_to_5000_characters(): void
+    {
+        $report = $this->reportWithStatus('new');
+
+        $this->actingAs($this->admin)
+            ->put(route('reports.update', $report), ['status' => 'new', 'moderator_note' => str_repeat('a', 5001)])
+            ->assertSessionHasErrors('moderator_note');
+
+        $this->assertDatabaseMissing('moderation_notes', ['report_id' => $report->id]);
+    }
+
+    #[Test]
+    public function the_status_picker_only_offers_allowed_statuses(): void
+    {
+        $report = $this->reportWithStatus('closed');
+
+        $this->actingAs($this->admin)
+            ->get(route('reports.show', $report))
+            ->assertOk()
+            ->assertSee('value="closed"', false)
+            ->assertSee('value="under_review"', false)
+            ->assertDontSee('value="new"', false);
+    }
+
+    #[Test]
+    public function the_index_ignores_an_unknown_status_filter(): void
+    {
+        $this->reportWithStatus('new');
+        $this->reportWithStatus('closed');
+
+        $this->actingAs($this->admin)
+            ->get(route('reports.index', ['status' => 'bogus']))
+            ->assertOk()
+            ->assertViewHas('reports', fn ($reports) => $reports->total() === 2);
     }
 }

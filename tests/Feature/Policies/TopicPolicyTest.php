@@ -33,7 +33,7 @@ class TopicPolicyTest extends TestCase
         $this->moderator = User::factory()->forTheme()->create();
         $this->unrelatedUser = User::factory()->forTheme()->create();
 
-        $home = Section::factory()->for($this->admin, 'moderator')->create(['parent_id' => null]);
+        $home = Section::factory()->for($this->admin, 'moderator')->home()->create();
         $this->section = Section::factory()
             ->for($this->moderator, 'moderator')
             ->for($home, 'parent')

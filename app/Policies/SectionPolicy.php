@@ -21,13 +21,13 @@ class SectionPolicy
     }
 
     /**
-     * a user can create a section if they moderate the current section
+     * a user can create a section if they moderate the current section (admins moderate every section)
      *
      * @return bool
      */
     public function create(User $user, Section $currentSection)
     {
-        return $user->id === $currentSection->moderator->id;
+        return $user->canModerate($currentSection);
     }
 
     /**
@@ -37,18 +37,12 @@ class SectionPolicy
      */
     public function update(User $user, Section $section)
     {
-        if ($user->id === $section->moderator->id) {
+        if ($user->canModerate($section)) {
             return true;
         }
 
         // note the section might not have a parent
-        if ($section->parent) {
-            if ($section->parent->moderator->id === $user->id) {
-                return true;
-            }
-        }
-
-        return false;
+        return $section->parent !== null && $user->canModerate($section->parent);
     }
 
     /**
@@ -59,7 +53,10 @@ class SectionPolicy
      */
     public function move(User $user, Section $section, Section $destinationSection)
     {
-        return $user->id === $section->parent->moderator->id && $user->id === $destinationSection->moderator->id;
+        // the home section has no parent and cannot be moved
+        return $section->parent !== null
+            && $user->canModerate($section->parent)
+            && $user->canModerate($destinationSection);
     }
 
     /**
@@ -70,7 +67,8 @@ class SectionPolicy
      */
     public function delete(User $user, Section $section)
     {
-        return $user->id === $section->parent->moderator->id;
+        // the home section has no parent and cannot be deleted, even by an admin
+        return $section->parent !== null && $user->canModerate($section->parent);
     }
 
     /**
@@ -84,6 +82,6 @@ class SectionPolicy
      */
     public function restore(User $user, Section $trashedSection, Section $destinationSection)
     {
-        return $user->id === $trashedSection->moderator->id && $user->id === $destinationSection->moderator->id;
+        return $user->canModerate($trashedSection) && $user->canModerate($destinationSection);
     }
 }

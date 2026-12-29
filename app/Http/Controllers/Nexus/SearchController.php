@@ -25,13 +25,9 @@ class SearchController extends Controller
     {
         $text = 'Search';
         $results = null;
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Search');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Search');
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Searching',
-            route('search.index')
-        );
+        ActivityHelper::recordActivity($request->user(), 'Searching', route: route('search.index'));
 
         return view(
             'nexus.search.results',
@@ -57,13 +53,9 @@ class SearchController extends Controller
     {
         $results = $this->buildSearchQuery($text);
 
-        ActivityHelper::updateActivity(
-            $request->user()->id,
-            'Searching',
-            route('search.index')
-        );
+        ActivityHelper::recordActivity($request->user(), 'Searching', route: route('search.index'));
 
-        $breadcrumbs = BreadcrumbHelper::breadcumbForUtility('Search');
+        $breadcrumbs = BreadcrumbHelper::breadcrumbForUtility('Search');
         $displaySearchResults = true;
 
         return view(

@@ -24,7 +24,7 @@ class RestoreHelperTest extends TestCase
     {
         parent::setUp();
         $this->sysop = User::factory()->create();
-        $this->home = Section::factory()->for($this->sysop, 'moderator')->create(['parent_id' => null]);
+        $this->home = Section::factory()->for($this->sysop, 'moderator')->home()->create();
     }
 
     #[Test]

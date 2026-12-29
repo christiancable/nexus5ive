@@ -10,8 +10,7 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
-    $this->home = Section::factory()->create([
-        'parent_id' => null,
+    $this->home = Section::factory()->home()->create([
         'user_id' => $this->user->id,
     ]);
     $this->subSection = Section::factory()->create([

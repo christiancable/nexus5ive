@@ -1,7 +1,7 @@
 <div x-data="{ open: false }">
     <li class="dropdown nav-item">
         <a href="#" class="dropdown-toggle nav-link" role="button" aria-haspopup="true" aria-expanded="false"
-            id="mentiondropdown" wire:click.prevent @click="open = !open">
+            id="mentiondropdown" @click.prevent="open = !open; if (open && ! $wire.loaded) $wire.load()">
             <x-heroicon-s-magnifying-glass class="icon_mini me-1" aria-hidden="true" />Search
         </a>
 
@@ -20,7 +20,9 @@
                 </div>
             </div>
             <div role="separator" class="dropdown-divider"></div>
-            @if ($this->matchedLocations->isNotEmpty())
+            @if (! $loaded)
+                <span class="dropdown-item-text text-muted">Loading…</span>
+            @elseif ($this->matchedLocations->isNotEmpty())
                 @foreach ($this->matchedLocations as $item)
                     <a class="dropdown-item"
                         href="{{ $item['is_section'] ? '/section/' : '/topic/' }}{{ $item['id'] }}">

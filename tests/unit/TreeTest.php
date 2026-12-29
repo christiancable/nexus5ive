@@ -18,7 +18,7 @@ class TreeTest extends TestCase
     public function it_returns_an_array_of_destinations()
     {
         $user = User::factory()->create();
-        $section = Section::factory()->create(['user_id' => $user->id, 'parent_id' => null]);
+        $section = Section::factory()->home()->create(['user_id' => $user->id, ]);
         $topic = Topic::factory()->create(['section_id' => $section->id]);
 
         $tree = TreeHelper::tree();
@@ -40,7 +40,7 @@ class TreeTest extends TestCase
     public function it_reflects_newly_added_topics_after_rebuild()
     {
         $user = User::factory()->create();
-        $section = Section::factory()->create(['user_id' => $user->id, 'parent_id' => null]);
+        $section = Section::factory()->home()->create(['user_id' => $user->id, ]);
 
         // Initial state
         TreeHelper::rebuild();
@@ -60,7 +60,7 @@ class TreeTest extends TestCase
     public function it_reflects_removed_topics_after_rebuild()
     {
         $user = User::factory()->create();
-        $section = Section::factory()->create(['user_id' => $user->id, 'parent_id' => null]);
+        $section = Section::factory()->home()->create(['user_id' => $user->id, ]);
         $topic = Topic::factory()->create(['section_id' => $section->id]);
 
         // Initial state

@@ -25,7 +25,7 @@ class SectionTest extends TestCase
         $this->sysop = User::factory()->create();
         $this->home = Section::factory()
             ->for($this->sysop, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
     }
 
     #[Test]
@@ -174,7 +174,7 @@ class SectionTest extends TestCase
         $moderator = User::factory()->create();
         $section = Section::factory()
             ->for($moderator, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
 
         $topic1 = Topic::factory()
             ->for($section, 'section')
@@ -222,7 +222,7 @@ class SectionTest extends TestCase
         $moderator = User::factory()->create();
         $section = Section::factory()
             ->for($moderator, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
 
         $topic1 = Topic::factory()
             ->for($section, 'section')
@@ -277,7 +277,7 @@ class SectionTest extends TestCase
 
         $section = Section::factory()
             ->for($moderator, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
 
         $topic1 = Topic::factory()
             ->for($section, 'section')
@@ -297,7 +297,7 @@ class SectionTest extends TestCase
 
         $section2 = Section::factory()
             ->for($moderator, 'moderator')
-            ->create(['parent_id' => null]);
+            ->home()->create();
 
         $topic1->update([
             'section_id' => $section2->id,
@@ -312,5 +312,14 @@ class SectionTest extends TestCase
         AND the latest post for the new section is the original post
         */
         $this->assertEquals($post1->id, $section2->most_recent_post->id);
+    }
+
+    #[Test]
+    public function the_home_factory_state_makes_a_top_level_section(): void
+    {
+        $home = Section::factory()->for(User::factory()->create(), 'moderator')->home()->create();
+
+        $this->assertNull($home->parent_id);
+        $this->assertTrue($home->is_home);
     }
 }

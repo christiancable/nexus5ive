@@ -1,10 +1,10 @@
 <?php
 
-use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Tests\BrowserTestCase;
 
-// BrowserTestCase excludes 'themes' from truncation (default theme is migration-seeded).
-uses(BrowserTestCase::class, DatabaseTruncation::class)->in('Browser');
+// BrowserTestCase truncates the tables before and after each test, and recreates the
+// migration-seeded default theme.
+uses(BrowserTestCase::class)->in('Browser');
 
 // Global browser timeout (ms) — generous for Docker
 pest()->browser()->timeout(20000);

@@ -7,8 +7,7 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
     $sysop = User::factory()->create();
-    Section::factory()->create([
-        'parent_id' => null,
+    Section::factory()->home()->create([
         'user_id' => $sysop->id,
     ]);
 

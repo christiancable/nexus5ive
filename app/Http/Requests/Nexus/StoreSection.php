@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Nexus;
 
+use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSection extends FormRequest
@@ -18,7 +19,10 @@ class StoreSection extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $parentSection = Section::find($this->input('parent_id'));
+
+        // a missing parent is left to the validation rules, which report it on the form
+        return $parentSection === null || $this->user()->can('create', $parentSection);
     }
 
     /**
