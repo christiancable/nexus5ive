@@ -93,6 +93,23 @@ test('the introduction can be previewed before starting the topic', function () 
         ->assertVisible('#new-topic-intro');
 });
 
+test('formatting help opens in a popover, as in the post editor, and still does after a preview', function () {
+    actingAs($this->moderator);
+
+    visit(action([SectionController::class, 'show'], ['section' => $this->section]))
+        ->click('[data-test="new-topic-button"]')
+        ->click('#new-topic-intro-hint [data-bs-toggle="popover"]')
+        ->assertVisible('.popover')
+        ->assertSeeIn('.popover', 'Spoilers')
+        ->click('#new-topic-title')
+        ->assertMissing('.popover')
+        ->type('intro', 'Some **bold** text')
+        ->click('Preview')
+        ->click('Write')
+        ->click('#new-topic-intro-hint [data-bs-toggle="popover"]')
+        ->assertVisible('.popover');
+});
+
 test('a topic without a title comes back with the panel open and the error beside the field', function () {
     actingAs($this->moderator);
 

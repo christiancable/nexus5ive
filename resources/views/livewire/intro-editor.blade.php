@@ -40,11 +40,14 @@
         </div>
     </div>
 
+    {{-- Formatting help as in the post editor: a popover from medium screens up, a fold-out card below --}}
     <div id="{{ $id }}-hint" class="form-text text-body">
         {{ $hint }} Formatted like a post.
-        <a href="#{{ $id }}-help" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="{{ $id }}-help">Formatting help</a>
+        <a tabindex="0" class="d-none d-md-inline" role="button" data-bs-html="true" data-bs-placement="right"
+            data-bs-toggle="popover" data-bs-trigger="focus" title="Formatting Help" data-bs-content="{{ $formattingHelp }}">Formatting help</a>
+        <a href="#{{ $id }}-help" class="d-md-none" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="{{ $id }}-help">Formatting help</a>
     </div>
-    <div class="collapse" id="{{ $id }}-help" wire:ignore.self>
+    <div class="collapse d-md-none" id="{{ $id }}-help" wire:ignore.self>
         <div class="card card-body mt-2">{!! $formattingHelp !!}</div>
     </div>
 </div>
