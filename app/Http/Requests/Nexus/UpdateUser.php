@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Nexus;
 
+use App\Models\Theme;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUser extends FormRequest
 {
@@ -25,14 +27,28 @@ class UpdateUser extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * The fields a user can change on their own profile. Only these are saved, so fields
+     * the form doesn't show, such as the username, can't be changed through it.
+     *
+     * Email isn't checked as an address, because some long-standing accounts have
+     * emails that wouldn't pass, and they still need to save their profile.
+     *
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
-            'id' => 'required|exists:users,id',
-            'email' => 'required|unique:users,email,'.request('id'),
-            'password' => 'confirmed',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'max:255', Rule::unique(User::class)->ignore($this->route('user'))],
+            'password' => ['nullable', 'string', 'confirmed'],
+            'popname' => ['nullable', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'favouriteMovie' => ['nullable', 'string', 'max:255'],
+            'favouriteMusic' => ['nullable', 'string', 'max:255'],
+            'about' => ['nullable', 'string'],
+            'private' => ['sometimes', 'boolean'],
+            'viewLatestPostFirst' => ['sometimes', 'boolean'],
+            'theme_id' => ['sometimes', 'integer', Rule::exists(Theme::class, 'id')],
         ];
     }
 }

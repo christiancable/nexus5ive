@@ -5,8 +5,6 @@
     @csrf
     @method('PATCH')
 
-    <input type="hidden" name="id" value="{{ $user->id }}">
-
 <div class="row">
     <div class="mb-3 col-md-6">
         <label for="name">Name</label>
