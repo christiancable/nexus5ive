@@ -36,7 +36,7 @@ test('renaming a topic ordered above 10 keeps its order', function () {
     openRecordEditForm($this->section, "topic-{$topic->id}")
         ->assertValue("#{$form}-weight", '49')
         ->fill("#topic-{$topic->id}-edit [name=\"{$form}[title]\"]", 'Renamed, still 49')
-        ->click("#topic-{$topic->id}-edit button.btn-success[type=submit]")
+        ->click("#topic-{$topic->id}-edit-form button[type=submit]")
         ->assertSee('Renamed, still 49');
 
     $topic->refresh();
@@ -51,7 +51,7 @@ test('a topic can be given an order above 10', function () {
     openRecordEditForm($this->section, "topic-{$topic->id}")
         ->clear("#{$form}-weight")
         ->type("#{$form}-weight", '63')
-        ->click("#topic-{$topic->id}-edit button.btn-success[type=submit]")
+        ->click("#topic-{$topic->id}-edit-form button[type=submit]")
         ->assertPathIs('/section/'.$this->section->id);
 
     expect($topic->fresh()->weight)->toBe(63);
@@ -64,7 +64,7 @@ test('the browser refuses a topic order below 0', function () {
     openRecordEditForm($this->section, "topic-{$topic->id}")
         ->clear("#{$form}-weight")
         ->type("#{$form}-weight", '-1')
-        ->click("#topic-{$topic->id}-edit button.btn-success[type=submit]")
+        ->click("#topic-{$topic->id}-edit-form button[type=submit]")
         ->assertVisible("#topic-{$topic->id}-edit")
         ->assertScript("document.getElementById('{$form}-weight').validity.rangeUnderflow", true);
 

@@ -3,7 +3,7 @@
     $id = $inputId;
 @endphp
 {{-- Both panes stay in the page, so the textarea is submitted with the form whichever tab is showing --}}
-<div class="mb-3">
+<div class="mb-3" data-intro-editor="{{ $id }}">
     <label class="form-label fw-semibold" for="{{ $id }}">{{ $label }}</label>
 
     <ul class="nav nav-tabs mb-2" role="tablist">

@@ -81,4 +81,26 @@ class IntroEditorTest extends TestCase
             ->assertSeeHtml('is-invalid')
             ->assertSee('Write a short introduction.');
     }
+
+    #[Test]
+    public function revert_puts_back_the_text_it_opened_with(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class, ['inputId' => 'topicUpdate1-intro', 'value' => 'Saved intro'])
+            ->set('text', 'Half typed')
+            ->call('showPreview')
+            ->dispatch('intro-editor-revert', inputId: 'topicUpdate1-intro')
+            ->assertSet('text', 'Saved intro')
+            ->assertSet('tab', IntroEditor::TAB_WRITE);
+    }
+
+    #[Test]
+    public function revert_for_another_editor_leaves_this_one_alone(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(IntroEditor::class, ['inputId' => 'topicUpdate1-intro', 'value' => 'Saved intro'])
+            ->set('text', 'Half typed')
+            ->dispatch('intro-editor-revert', inputId: 'topicUpdate2-intro')
+            ->assertSet('text', 'Half typed');
+    }
 }

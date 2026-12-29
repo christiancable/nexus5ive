@@ -72,9 +72,10 @@
         @endif
 
         <div class="d-flex align-items-start gap-3">
-            <a tabindex="0" class="small text-muted" role="button" data-bs-html="true" data-bs-placement="left"
-                data-bs-toggle="popover" data-bs-trigger="focus" title="Formating Help" data-bs-content="{!! $help !!}">
-                Formatting Help
+            {{-- an ordinary link, as in the intro editor: muted text doesn't read as something to press --}}
+            <a tabindex="0" class="small" role="button" data-bs-html="true" data-bs-placement="left" data-test="formatting-help"
+                data-bs-toggle="popover" data-bs-trigger="focus" title="Formatting Help" data-bs-content="{!! $help !!}">
+                Formatting help
             </a>
             @if ($deleteForm)
                 <x-ui.button variant="danger" type="submit" form="{{ $deleteForm }}">
@@ -103,7 +104,7 @@
             <a data-bs-toggle="collapse" href="#{{ $p }}collapseExample" role="button" aria-expanded="false"
                 aria-controls="{{ $p }}collapseExample">
                 <x-heroicon-m-chevron-right class="icon_mini me-1"/>
-                Formatting Help
+                Formatting help
             </a>
         </p>
         <div class="collapse" id="{{ $p }}collapseExample">

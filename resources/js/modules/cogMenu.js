@@ -2,6 +2,8 @@ const SELECTORS = {
     COG_MENU: '.cog-menu',
     COG_TOGGLE: '#cog-menu-toggle',
     EDIT_TOGGLE: '[data-edit-toggle]',
+    EDIT_CANCEL: '[data-edit-cancel]',
+    INTRO_EDITOR: '[data-intro-editor]',
 };
 
 /**
@@ -19,6 +21,23 @@ export const setEditing = (button, editing) => {
 };
 
 /**
+ * Cancel in an edit form puts back what the form opened with, intro editors included, and shows the record again.
+ * The button names its record's cog button: data-edit-cancel="topic-12-tab-edit".
+ */
+const cancelEditing = (cancelButton) => {
+    const form = cancelButton.closest('form');
+    form?.reset();
+    form?.querySelectorAll(SELECTORS.INTRO_EDITOR).forEach((editor) => {
+        window.Livewire?.dispatch('intro-editor-revert', { inputId: editor.dataset.introEditor });
+    });
+
+    const editToggle = document.getElementById(cancelButton.dataset.editCancel);
+    if (editToggle) {
+        setEditing(editToggle, false);
+    }
+};
+
+/**
  * Each record's cog button switches its edit form on and off.
  */
 const handleEditToggles = () => {
@@ -26,6 +45,12 @@ const handleEditToggles = () => {
         const button = event.target.closest(SELECTORS.EDIT_TOGGLE);
         if (button) {
             setEditing(button, button.getAttribute('aria-pressed') !== 'true');
+            return;
+        }
+
+        const cancelButton = event.target.closest(SELECTORS.EDIT_CANCEL);
+        if (cancelButton) {
+            cancelEditing(cancelButton);
         }
     });
 };

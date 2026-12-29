@@ -535,12 +535,12 @@ pre {
   footer.d-flex { margin-top: 0.1rem; }
 }
 
-// Reply button — de-emphasised to a plain text link in the DOS theme
-// (the prominent blue Bootstrap button is out of place)
+// Primary buttons in cards (Reply, Save changes, Start topic) — a plain bordered box in the DOS theme
+// (the prominent blue Bootstrap button is out of place), in light gray so it stays readable on black
 .card-body .btn.btn-primary {
   background-color: transparent;
-  border: 1px solid $dos-dark-gray;
-  color: $dos-dark-gray;
+  border: 1px solid $dos-light-gray;
+  color: $dos-white;
   font-size: 1em;
   padding: 0.1rem 0.5rem;
   &:hover {

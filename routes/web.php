@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('topic/{topic}', [TopicController::class, 'destroy']);
     Route::post('/topic/{topic}/subscribe', [TopicController::class, 'updateSubscription'])
         ->name('topic.updateSubscription');
+    Route::patch('topic/{topic}/move', [TopicController::class, 'move'])->name('topic.move');
     Route::resource('topic', TopicController::class);
 
     /* Users */

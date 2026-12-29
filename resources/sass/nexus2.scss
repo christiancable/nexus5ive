@@ -26,3 +26,34 @@
         color: $dos-bright-green;
     }
 }
+
+// ── Contrast on black ─────────────────────────────────────────────────────────
+// $primary is CGA dark blue (#0000AA), which is fine as a bar behind white text but
+// can't be read as text or a line on black. Things drawn in the primary colour use
+// the bright CGA colours instead.
+
+// Outline buttons (New topic, Cancel, Move): bright cyan, filling blue like a DOS menu bar
+.btn-outline-primary {
+    @include button-outline-variant($dos-bright-cyan, $dos-white, $dos-dark-blue, $dos-bright-cyan, $dos-white);
+}
+
+// Archive and other outline danger buttons: bright red
+.btn-outline-danger {
+    @include button-outline-variant($dos-bright-red, $dos-white, $dos-dark-red, $dos-bright-red, $dos-white);
+}
+
+// Panels outlined in the primary colour (New topic, Edit topic)
+.border-primary {
+    border-color: $dos-bright-blue !important;
+}
+
+// The close button's dark cross, made light
+.btn-close {
+    filter: $btn-close-white-filter;
+}
+
+// Link-style buttons inside a message box ("Keep it" under Archive) take the box's text colour, like its links
+.alert .btn-link {
+    color: inherit;
+    text-decoration: underline;
+}

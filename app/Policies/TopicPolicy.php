@@ -85,16 +85,10 @@ class TopicPolicy
      * - & the moderator of the destination section
      * - or a bbs administrator
      *
-     * - a section cannot be moved to be within itself
-     *
      * @return bool
      */
     public function move(User $user, Topic $topic, Section $destinationSection)
     {
-        if ($topic->id === $destinationSection->id) {
-            return false;
-        }
-
         return $user->canModerate($topic->section) && $user->canModerate($destinationSection);
     }
 

@@ -28,10 +28,8 @@ class UpdateTopic extends FormRequest
             $this->field('id') => 'required|numeric|exists:topics,id',
             $this->field('title') => 'required',
             $this->field('intro') => 'required',
-            $this->field('section_id') => 'required|numeric|exists:sections,id',
             $this->field('weight') => 'required|integer|min:0',
             $this->field('readonly') => 'required|boolean',
-            $this->field('secret') => 'required|boolean',
             $this->field('sticky') => 'sometimes|boolean',
         ];
     }
@@ -41,6 +39,7 @@ class UpdateTopic extends FormRequest
         return [
             $this->field('title').'.required' => 'Title is required. Think of this as the subject to be discussed',
             $this->field('intro').'.required' => 'Introduction is required. Give a brief introduction to your topic',
+            $this->field('weight').'.required' => 'Give the topic an order: 0 or more.',
             $this->field('weight').'.integer' => 'Order must be a whole number.',
             $this->field('weight').'.min' => 'Order can\'t be below 0.',
         ];
