@@ -1,0 +1,22 @@
+/*
+ * A larger switch for page-wide controls (the Moderate/Edit switch),
+ * sized to sit alongside buttons and nav pills rather than body text.
+ * Bootstrap sizes the switch in em, so it scales with the font size set here.
+ */
+.form-switch-lg {
+  font-size: 1rem;
+  min-height: 1.75rem;
+  padding-left: 3.25em;
+
+  .form-check-input {
+    width: 2.5em;
+    height: 1.25em;
+    margin-left: -3.25em;
+    margin-top: 0.175em;
+    cursor: pointer;
+  }
+
+  .form-check-label {
+    cursor: pointer;
+  }
+}
