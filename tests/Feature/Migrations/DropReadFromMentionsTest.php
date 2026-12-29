@@ -51,11 +51,9 @@ class DropReadFromMentionsTest extends TestCase
             $this->assertFalse(Schema::hasColumn('mentions', 'read'));
             $this->assertSame('2016-08-01 12:34:56', (string) DB::table('mentions')->where('id', $id)->value('created_at'));
             $this->assertSame('2016-08-02 12:34:56', (string) DB::table('mentions')->where('id', $id)->value('updated_at'));
-            $this->assertSame(['YES', 'YES'], DB::table('information_schema.columns')
-                ->where('table_schema', DB::getDatabaseName())
-                ->where('table_name', 'mentions')
-                ->whereIn('column_name', ['created_at', 'updated_at'])
-                ->pluck('is_nullable')->all());
+            $nullable = collect(Schema::getColumns('mentions'))->pluck('nullable', 'name');
+            $this->assertTrue($nullable['created_at']);
+            $this->assertTrue($nullable['updated_at']);
         } finally {
             DB::table('mentions')->where('id', $id)->delete();
         }
