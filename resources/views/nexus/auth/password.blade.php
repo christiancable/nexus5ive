@@ -4,7 +4,7 @@
 <div class="container">
   <div class="col-md-6">
 
-    <form action="/password/email" method="POST" class="form">
+    <form action="/password/email" method="POST">
 
     <h1>Recover Your Password</h1>
 

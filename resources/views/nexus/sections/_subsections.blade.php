@@ -1,34 +1,8 @@
-<?php
-$subSectionCount = 0;
-?>
-
-@if (!$moderator)
-    <div class="card-deck">
-@endif
-
+{{-- the moderator of the parent can edit the sub sections here --}}
 @foreach ($section->sections as $subSection)
-    <?php $subSectionCount++; ?>
-    {{-- the moderator of the parent can edit the sub sections here --}}
     @if ($moderator)
         @include('nexus.section._moderate', compact('subSection', 'potentialModerators', 'moveDestinations'))
-        {{-- don't wrap sub sections for moderators  --}}
     @else
         @include('nexus.section._view', $subSection)
-
-        {{-- non-moderators get a card desk layout --}}
-        {{-- wrap sub-sections: 1 col for sm, 2 for md, 3 for lg --}}
-        <div class="w-100 d-sm-block d-md-none"></div>
-
-        @if ($loop->iteration %2 === 0) 
-        <div class="w-100 d-none d-md-block d-lg-none"></div>
-        @endif 
-
-        @if ($loop->iteration % 3 === 0)
-        <div class="w-100 d-none d-lg-block"></div>
-        @endif  
-    @endif 
+    @endif
 @endforeach
-
-@if (!$moderator)
-    </div> <!-- card deck -->
-@endif

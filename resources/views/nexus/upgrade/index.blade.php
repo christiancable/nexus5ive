@@ -6,8 +6,8 @@
 
 @section('content')
         <div class="container">
-            <div class="content">
-                <h1 class="title">Users</h1>
+            <div>
+                <h1>Users</h1>
                 <ul>
     			
                 @foreach ($classicUsers as $user) 

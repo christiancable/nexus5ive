@@ -1,6 +1,6 @@
   @props(['user', 'latest_message', 'users'])
-  <div class="card-header msg_head">
-      <div class="d-flex bd-highlight justify-content-between">
+  <div class="card-header">
+      <div class="d-flex justify-content-between">
           <div>
               <label class="visually-hidden">To:</label>
               <select class="form-select user-select" id="usersHeaderDropdown" wire:model="newChatUser"

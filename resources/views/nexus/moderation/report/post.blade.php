@@ -9,7 +9,7 @@
 
         <x-heading heading="Report post" lead="Help make '{{ config('nexus.name') }}' a better place">
             <x-slot:icon>
-                <x-heroicon-s-flag class="icon_large mr-1" aria-hidden="true" />
+                <x-heroicon-s-flag class="icon_large me-1" aria-hidden="true" />
             </x-slot>
         </x-heading>
 

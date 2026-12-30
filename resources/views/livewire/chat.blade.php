@@ -4,7 +4,7 @@
         <div class="col-md-4 col-xl-3 h-100 d-none d-md-block">
 
             <div class="card mb-sm-3 mb-md-0 h-100">
-                <div class="card-body chat_user_list_container p-0 h-100">
+                <div class="card-body p-0 h-100">
                     <ul class="list-group list-group-flush chat_user_list overflow-auto h-100 py-1" dusk="chat-list" data-test="chat-list">
                         @foreach ($chats as $chat)
                             <x-chat.user :user="$chat->partner" :chat_id="$chat->id" :active="$selectedChat && $selectedChat->id == $chat->id" :is_read="$chat->is_read" />
@@ -36,15 +36,15 @@
                     <div class="card-footer flex-shrink-1">
                         <div class="input-group">
                             <input type="text" wire:model="newMessage" wire:keydown.enter="sendMessage"
-                                dusk="chat-input" data-test="chat-input" class="form-control type_msg" placeholder="Type your message...">
-                            <button wire:click="sendMessage" class="btn btn-primary send_btn" type="button"
+                                dusk="chat-input" data-test="chat-input" class="form-control" placeholder="Type your message...">
+                            <button wire:click="sendMessage" class="btn btn-primary" type="button"
                                 dusk="chat-send-button" data-test="chat-send-button">
                                 <x-heroicon-s-paper-airplane class="icon_mini" />
                             </button>
                         </div>
                     </div>
                 @else
-                    <div class="card-body msg_card_body d-flex justify-content-center align-items-center h-100">
+                    <div class="card-body d-flex justify-content-center align-items-center h-100">
                         <div class="text-center">
                             <h1>👋</h1>
                             <label class="visually-hidden" for="usersDropdown">Chat to&hellip;</label>

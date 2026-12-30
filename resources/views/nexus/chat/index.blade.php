@@ -12,7 +12,7 @@
     <div class="container">
         <x-heading heading="Chat" lead="Modem Talking">
             <x-slot:icon>
-                <x-heroicon-s-chat-bubble-left-right class="icon_large mr-1" aria-hidden="true" />
+                <x-heroicon-s-chat-bubble-left-right class="icon_large me-1" aria-hidden="true" />
             </x-slot>
         </x-heading>
     </div>

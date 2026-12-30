@@ -12,7 +12,7 @@
             <div class="row card-body">
                 <div class="col-lg">
 
-                    <form class="form" role="form" method="POST" action="{{ url('/login') }}">
+                    <form role="form" method="POST" action="{{ url('/login') }}">
                         @csrf
 
                         @if (count($errors) > 0)

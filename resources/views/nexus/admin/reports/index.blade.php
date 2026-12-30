@@ -13,7 +13,7 @@
 
         <x-heading heading="Moderation">
             <x-slot:icon>
-                <x-heroicon-s-flag class="icon_large mr-1" aria-hidden="true" />
+                <x-heroicon-s-flag class="icon_large me-1" aria-hidden="true" />
             </x-slot>
         </x-heading>
 

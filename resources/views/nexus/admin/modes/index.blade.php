@@ -12,7 +12,7 @@
     <div class="container">
         <x-heading heading="Settings" lead="Change theme for the entire BBS">
             <x-slot:icon>
-                <x-heroicon-s-wrench class="icon_large mr-1" aria-hidden="true" />
+                <x-heroicon-s-wrench class="icon_large me-1" aria-hidden="true" />
             </x-slot>
         </x-heading>
     </div>
