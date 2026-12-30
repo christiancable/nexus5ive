@@ -307,6 +307,22 @@ class User extends Authenticatable implements MustVerifyEmail
         return $query->orderBy('title')->get(['id', 'title']);
     }
 
+    /**
+     * Where this user could move a section: the sections they can move things into, except the section
+     * itself, anything inside it, and the parent it's already in.
+     *
+     * @param  Collection<int, Section>|null  $candidates  sectionsToMoveInto(), when the caller already has it
+     * @return Collection<int, Section>
+     */
+    public function sectionsToMoveSectionInto(Section $section, ?Collection $candidates = null): Collection
+    {
+        $excluded = $section->allChildSections()->pluck('id')->all();
+        $excluded[] = $section->id;
+        $excluded[] = $section->parent_id;
+
+        return ($candidates ?? $this->sectionsToMoveInto())->whereNotIn('id', array_filter($excluded))->values();
+    }
+
     public function isGuest(): bool
     {
         return $this->is_guest === true;

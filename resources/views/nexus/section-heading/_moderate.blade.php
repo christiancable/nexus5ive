@@ -5,6 +5,6 @@
         </x-heading>
     </x-slot:view>
     <x-slot:edit>
-        @include('nexus.section-heading._edit', $section)
+        @include('nexus.section._edit', ['editedSection' => $section, 'tabsId' => 'section-heading-'.$section->id])
     </x-slot:edit>
 </x-moderate-tabs>

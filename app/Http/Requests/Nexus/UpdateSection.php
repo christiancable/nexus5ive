@@ -4,59 +4,64 @@ namespace App\Http\Requests\Nexus;
 
 use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
+/**
+ * Saving the section editor (#709), the same panel wherever it opens: the section's own heading or its row
+ * in the parent section.
+ *
+ * Anyone who can update the section edits its words and whether members can start topics. The moderator
+ * and the order are decided from above, by whoever moderates the parent, so those fields are only read
+ * from someone allowed to change them. Moving and archiving have their own forms.
+ */
 class UpdateSection extends FormRequest
 {
     use InlineEditForm;
 
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        $section = $this->route('section');
-
-        return $section instanceof Section && $this->user()->can('update', $section);
+        return $this->user()->can('update', $this->editedRecord());
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
-        $rules = [
-            $this->field('title') => 'required',
-            $this->field('user_id') => 'required|numeric',
-            $this->field('intro') => 'nullable',
-            $this->field('parent_id') => 'numeric|nullable',
-            $this->field('weight') => 'nullable|integer|min:0',
-            $this->field('allow_user_topics') => 'nullable',
-        ];
-
         /** @var Section $section */
         $section = $this->editedRecord();
-        if (! $section->is_home) {
-            // a section cannot be moved inside itself or one of its own sub sections
-            $descendantsIDs = Arr::flatten($section->allChildSections()->pluck('id')->toArray());
 
-            $rules[$this->field('parent_id')] = [
+        $rules = [
+            $this->field('title') => 'required|string|max:255',
+            $this->field('intro') => 'nullable|string',
+            $this->field('allow_user_topics') => 'nullable|boolean',
+        ];
+
+        if ($this->user()->can('changeModerator', $section)) {
+            $rules[$this->field('moderator')] = [
                 'required',
-                'numeric',
-                'exists:sections,id',
-                Rule::notIn($descendantsIDs),
-                Rule::notIn([$section->id]),
+                'string',
+                Rule::exists('users', 'username')->whereNotNull('email_verified_at')->whereNull('deleted_at'),
             ];
+        }
+
+        if ($this->user()->can('reorder', $section)) {
+            $rules[$this->field('weight')] = 'required|integer|min:0';
         }
 
         return $rules;
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
-            $this->field('title').'.required' => 'Section Title is required',
+            $this->field('title').'.required' => 'Give the section a title.',
+            $this->field('moderator').'.required' => 'Choose who moderates this section.',
+            $this->field('moderator').'.exists' => 'Choose an existing member with a verified email address.',
+            $this->field('weight').'.required' => 'Give the section an order: 0 or more.',
             $this->field('weight').'.integer' => 'Order must be a whole number.',
             $this->field('weight').'.min' => 'Order can\'t be below 0.',
         ];

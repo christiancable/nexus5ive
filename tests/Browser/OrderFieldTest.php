@@ -83,7 +83,7 @@ test('renaming a sub section keeps its order, and the order can go above 10', fu
     openRecordEditForm($this->section, "section-{$subSection->id}")
         ->assertValue("#{$form}-weight", '15')
         ->fill("#section-{$subSection->id}-edit [name=\"form[{$form}][title]\"]", 'Renamed, still 15')
-        ->click("#section-{$subSection->id}-edit button.btn-success[type=submit]")
+        ->click("#section-{$subSection->id}-edit-form button[type=submit]")
         ->assertSee('Renamed, still 15');
 
     $subSection->refresh();
@@ -93,7 +93,7 @@ test('renaming a sub section keeps its order, and the order can go above 10', fu
     openRecordEditForm($this->section, "section-{$subSection->id}")
         ->clear("#{$form}-weight")
         ->type("#{$form}-weight", '25')
-        ->click("#section-{$subSection->id}-edit button.btn-success[type=submit]")
+        ->click("#section-{$subSection->id}-edit-form button[type=submit]")
         // saving a section goes to its own page
         ->assertPathIs('/section/'.$subSection->id);
 
