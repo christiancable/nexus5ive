@@ -29,8 +29,8 @@ test('section edit form has allow user topics checkbox', function () {
 
     $page->script("document.querySelector('#section-heading-{$this->section->id}-edit').classList.add('show', 'active');");
 
-    $page->assertPresent('#allow_user_topics_'.$this->section->id)
-        ->assertSee('Allow all users to create topics');
+    $page->assertPresent('#section'.$this->section->id.'-allow_user_topics')
+        ->assertSee('Members can start topics');
 });
 
 test('moderator sees all topic options', function () {

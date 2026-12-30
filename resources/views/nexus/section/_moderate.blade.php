@@ -3,6 +3,6 @@
         @include('nexus.section._view', $subSection)
     </x-slot:view>
     <x-slot:edit>
-        @include('nexus.section._edit', [$subSection, $destinations, $parentSectionID])
+        @include('nexus.section._edit', ['editedSection' => $subSection, 'tabsId' => 'section-'.$subSection->id])
     </x-slot:edit>
 </x-moderate-tabs>

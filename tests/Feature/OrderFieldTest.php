@@ -68,8 +68,7 @@ class OrderFieldTest extends TestCase
                 "section{$section->id}" => array_merge([
                     'title' => $section->title,
                     'intro' => $section->intro,
-                    'user_id' => $section->user_id,
-                    'parent_id' => $section->parent_id,
+                    'moderator' => $section->moderator->username,
                     'weight' => $section->weight,
                 ], $changes),
             ],

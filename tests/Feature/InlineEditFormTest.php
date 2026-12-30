@@ -49,8 +49,7 @@ class InlineEditFormTest extends TestCase
                 "section{$bodyId}" => array_merge([
                     'title' => $section->title,
                     'intro' => $section->intro,
-                    'user_id' => $section->user_id,
-                    'parent_id' => $section->parent_id,
+                    'moderator' => $section->moderator->username,
                     'weight' => 0,
                 ], $overrides),
             ],
@@ -79,8 +78,9 @@ class InlineEditFormTest extends TestCase
     #[Test]
     public function a_section_cannot_be_moved_inside_its_own_sub_section(): void
     {
-        $this->updateSection($this->section, ['parent_id' => $this->subSection->id])
-            ->assertSessionHasErrorsIn("sectionUpdate{$this->section->id}", ["form.section{$this->section->id}.parent_id"]);
+        $this->actingAs($this->moderator)
+            ->patch(route('section.move', $this->section), ["sectionMove{$this->section->id}" => ['parent_id' => $this->subSection->id]])
+            ->assertSessionHasErrorsIn("sectionUpdate{$this->section->id}", ["sectionMove{$this->section->id}.parent_id"]);
 
         $this->assertSame($this->home->id, $this->section->fresh()->parent_id);
     }

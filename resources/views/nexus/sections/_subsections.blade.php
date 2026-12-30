@@ -9,20 +9,8 @@ $subSectionCount = 0;
 @foreach ($section->sections as $subSection)
     <?php $subSectionCount++; ?>
     {{-- the moderator of the parent can edit the sub sections here --}}
-    @if ($moderator) 
-        <?php
-        /*
-        this section could be moved to anywhere the user can move things into
-        (every section for admins) minus itself and its subsections
-
-        @todo this feels like too much logic happening in the view
-        */
-        $allChildSections = $subSection->allChildSections();
-        $allChildSections->push($subSection);
-        $destinations = $moveDestinations->diff($allChildSections)->pluck('title','id')->toArray();
-        $parentSectionID = $section->id;
-        ?>
-        @include('nexus.section._moderate', compact('subSection', 'destinations', 'potentialModerators', 'parentSectionID'))
+    @if ($moderator)
+        @include('nexus.section._moderate', compact('subSection', 'potentialModerators', 'moveDestinations'))
         {{-- don't wrap sub sections for moderators  --}}
     @else
         @include('nexus.section._view', $subSection)

@@ -33,6 +33,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/home', [SectionController::class, 'index']);
     Route::get('leap', [SectionController::class, 'leap'])->name('leap');
     Route::get('/section/latest', [SectionController::class, 'latest'])->name('latest');
+    Route::patch('section/{section}/move', [SectionController::class, 'move'])->name('section.move');
     Route::resource('section', SectionController::class);
 
     /* Topics */
