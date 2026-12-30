@@ -5,6 +5,7 @@
     It matches "Start new topic" above the topics: one look for both ways of adding something.
     The button steps aside while the panel is open (confirmToggles.js). After a rejected save the panel comes
     back open, with what was typed and each error beside its field, whatever the Edit switch says.
+    The settings are folded away as in New topic (<x-settings-fold>), and open by themselves for an error in one.
 
     section:             the section the new one goes in
     potentialModerators: [id => username] of verified members, suggested in the Moderator box
@@ -56,11 +57,10 @@
                     'error' => $fieldError('intro'),
                 ], key('new-section-intro'))
 
-                <div class="border rounded p-3 mb-3">
+                <x-settings-fold id="new-section-settings" label="Section settings" :bag="$createErrors"
+                    :fields="['allow_user_topics', 'moderator', 'weight']">
                     <div class="row g-4">
-                        <fieldset class="col-md-7">
-                            <legend class="h6 fw-bold mb-3">Section settings</legend>
-
+                        <div class="col-md-7">
                             <div class="form-check form-switch mb-3">
                                 <input type="hidden" name="allow_user_topics" value="0">
                                 <input class="form-check-input" type="checkbox" role="switch" value="1" name="allow_user_topics"
@@ -89,14 +89,14 @@
                             <div id="new-section-moderator-help" class="form-text text-body">
                                 You, unless you choose someone else. Only members with a verified email can moderate.
                             </div>
-                        </fieldset>
+                        </div>
 
                         <div class="col-md-5">
                             <x-order-input name="weight" id="new-section-weight"
                                 :value="old('weight', $section->weightForNewSection())" :error="$fieldError('weight')" />
                         </div>
                     </div>
-                </div>
+                </x-settings-fold>
 
                 <div class="d-flex flex-wrap gap-2">
                     <button type="submit" class="btn btn-primary">Create section</button>

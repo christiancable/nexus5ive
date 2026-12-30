@@ -60,7 +60,7 @@ test('a section moderator who is not an admin can make a topic sticky', function
 
     $formName = "topicUpdate{$this->topic->id}";
 
-    openTopicEditTab($this->topic)
+    openSettings(openTopicEditTab($this->topic), "topic-{$this->topic->id}-settings")
         ->click("label[for=\"{$formName}-sticky\"]")
         ->click("#topic-{$this->topic->id}-edit-form button[type=submit]")
         ->assertPathIs('/section/'.$this->section->id)

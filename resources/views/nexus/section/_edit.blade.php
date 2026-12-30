@@ -1,7 +1,8 @@
 {{--
     The section editor (#709): one panel, the same wherever it opens, from the section's own heading or its
-    row in the parent section. Laid out like the edit topic panel: the words first, then the settings,
-    switches and the moderator on one side and Order on the other. Save changes saves those.
+    row in the parent section. Laid out like the edit topic panel: the words first, then the settings, folded
+    away as in New topic (<x-settings-fold>), switches and the moderator on one side and Order on the other.
+    Save changes saves those, folded or not.
 
     The moderator and the order are decided by whoever moderates the parent (an admin, for the home section's
     moderator), so they only show to someone who can change them. Under the divider are the bigger changes,
@@ -41,6 +42,7 @@
         $editedSection->topics_count ? trans_choice(':count topic|:count topics', $editedSection->topics_count) : null,
         $editedSection->sections_count ? trans_choice(':count section|:count sections', $editedSection->sections_count) : null,
     ])->filter()->join(' and ') : '';
+    $settingsFields = array_map($oldKey, ['allow_user_topics', 'moderator', 'weight']);
     $allowsMemberTopics = (bool) old($oldKey('allow_user_topics'), $editedSection->allow_user_topics);
 @endphp
 <div class="card border-primary mb-3" data-test="section-edit-panel">
@@ -73,11 +75,9 @@
             'error' => $fieldError('intro'),
         ], key($formName . '-intro'))
 
-        <div class="border rounded p-3 mb-3">
+        <x-settings-fold id="{{ $id }}-settings" label="Section settings" :bag="$editErrors" :fields="$settingsFields">
             <div class="row g-4">
-                <fieldset @class(['col-md-7' => $canReorder, 'col-12' => ! $canReorder])>
-                    <legend class="h6 fw-bold mb-3">Section settings</legend>
-
+                <div @class(['col-md-7' => $canReorder, 'col-12' => ! $canReorder])>
                     <div class="form-check form-switch mb-3">
                         <input type="hidden" name="{{ $field('allow_user_topics') }}" value="0">
                         <input class="form-check-input" type="checkbox" role="switch" value="1"
@@ -110,7 +110,7 @@
                             The moderator can edit, move and archive everything in this section.
                         </div>
                     @endif
-                </fieldset>
+                </div>
 
                 @if ($canReorder)
                     <div class="col-md-5">
@@ -119,7 +119,7 @@
                     </div>
                 @endif
             </div>
-        </div>
+        </x-settings-fold>
 
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary">Save changes</button>
