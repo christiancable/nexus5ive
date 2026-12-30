@@ -1,8 +1,8 @@
 {{--
     Starting a topic: a full-width "Start new topic" button above the topics opens this panel in its place.
     The button steps aside while the panel is open (confirmToggles.js); "Add new section" (#708) looks the same.
-    Moderators also get the topic settings, folded away: switches on one side, Order on the other.
-    The panel (and the settings, if they were used) open by themselves when the form comes back with errors.
+    Moderators also get the topic settings, folded away (<x-settings-fold>): switches on one side, Order on the other.
+    The panel opens by itself when the form comes back with errors, and the settings too if the error is in one of them.
 
     section:     the section the topic goes in
     isModerator: whether to offer the topic settings
@@ -10,8 +10,6 @@
 @php
     $createErrors = $errors->getBag('topicCreate');
     $open = $createErrors->any();
-    $settingsOpen = $createErrors->hasAny(['weight', 'secret', 'readonly', 'sticky'])
-        || old('secret') || old('readonly') || old('sticky') || old('weight');
     // Pinned is only offered where pinning exists: sections where members start topics (Section::allowsPinnedTopics())
     $settings = array_filter(['readonly', $section->allowsPinnedTopics() ? 'sticky' : null, 'secret']);
 @endphp
@@ -50,29 +48,20 @@
             ], key('new-topic-intro'))
 
             @if ($isModerator)
-                <p class="mb-2">
-                    <button class="btn btn-link px-0" type="button" data-bs-toggle="collapse" data-bs-target="#new-topic-settings"
-                        aria-expanded="{{ $settingsOpen ? 'true' : 'false' }}" aria-controls="new-topic-settings">
-                        <x-heroicon-m-chevron-right @class(['icon_mini me-1 collapse-icon', 'rotate-90' => $settingsOpen]) aria-hidden="true" />Topic settings
-                    </button>
-                    <small>Moderators only</small>
-                </p>
-                <div @class(['collapse', 'show' => $settingsOpen]) id="new-topic-settings">
-                    <div class="border rounded p-3 mb-3">
-                        <div class="row g-4">
-                            <fieldset class="col-md-7">
-                                <legend class="visually-hidden">Topic settings</legend>
-                                @foreach ($settings as $setting)
-                                    <x-topic-setting :setting="$setting" :name="$setting" :id="'new-topic-'.$setting" :checked="(bool) old($setting)" />
-                                @endforeach
-                            </fieldset>
-                            <div class="col-md-5">
-                                <x-order-input name="weight" id="new-topic-weight" :value="old('weight', 0)"
-                                    :error="$createErrors->first('weight') ?: null" />
-                            </div>
+                <x-settings-fold id="new-topic-settings" label="Topic settings" note="Moderators only"
+                    :bag="$createErrors" :fields="['weight', 'secret', 'readonly', 'sticky']">
+                    <div class="row g-4">
+                        <div class="col-md-7">
+                            @foreach ($settings as $setting)
+                                <x-topic-setting :setting="$setting" :name="$setting" :id="'new-topic-'.$setting" :checked="(bool) old($setting)" />
+                            @endforeach
+                        </div>
+                        <div class="col-md-5">
+                            <x-order-input name="weight" id="new-topic-weight" :value="old('weight', 0)"
+                                :error="$createErrors->first('weight') ?: null" />
                         </div>
                     </div>
-                </div>
+                </x-settings-fold>
             @endif
 
             <div class="d-flex flex-wrap gap-2">

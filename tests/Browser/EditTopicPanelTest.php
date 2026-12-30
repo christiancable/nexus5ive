@@ -36,9 +36,9 @@ beforeEach(function () {
 });
 
 /**
- * Opens a topic's edit panel from its cog, waiting out the tab's fade.
+ * Opens a topic's edit panel from its cog, waiting out the tab's fade, and its folded settings if asked.
  */
-function openEditTopicPanel(Topic $topic, bool $phone = false): mixed
+function openEditTopicPanel(Topic $topic, bool $phone = false, bool $settings = false): mixed
 {
     $page = visit('/section/'.$topic->section_id);
 
@@ -46,14 +46,16 @@ function openEditTopicPanel(Topic $topic, bool $phone = false): mixed
         $page = $page->on()->mobile();
     }
 
-    return $page->click('#cog-menu-toggle')
+    $page = $page->click('#cog-menu-toggle')
         ->click("#topic-{$topic->id}-tab-edit")
         ->assertVisible("#topic-{$topic->id}-edit [data-test=\"topic-edit-panel\"]")
         ->wait(0.3);
+
+    return $settings ? openSettings($page, "topic-{$topic->id}-settings") : $page;
 }
 
 test('the panel opens with the topic as it is', function () {
-    openEditTopicPanel($this->topic)
+    openEditTopicPanel($this->topic, settings: true)
         ->assertSee('Editing topic: Friday night')
         ->assertValue("#{$this->form}-title", 'Friday night')
         ->assertValue("#{$this->form}-intro", 'Who is out on Friday?')
@@ -66,7 +68,7 @@ test('the panel opens with the topic as it is', function () {
 });
 
 test('the title, introduction, read only and order are saved together', function () {
-    openEditTopicPanel($this->topic)
+    openEditTopicPanel($this->topic, settings: true)
         ->fill("#{$this->form}-title", 'Saturday night')
         ->fill("#{$this->form}-intro", 'Who is out on **Saturday**?')
         ->click("label[for=\"{$this->form}-readonly\"]")
@@ -87,7 +89,7 @@ test('the title, introduction, read only and order are saved together', function
 test('read only can be turned off again', function () {
     $this->topic->update(['readonly' => true]);
 
-    openEditTopicPanel($this->topic)
+    openEditTopicPanel($this->topic, settings: true)
         ->assertChecked("#{$this->form}-readonly")
         ->click("label[for=\"{$this->form}-readonly\"]")
         ->click("#topic-{$this->topic->id}-edit-form button[type=submit]")
@@ -110,7 +112,7 @@ test('pinned is offered where members start topics, and saving it unpins the oth
     $topic = Topic::factory()->for($this->open)->create(['sticky' => false]);
     $form = "topicUpdate{$topic->id}";
 
-    openEditTopicPanel($topic)
+    openEditTopicPanel($topic, settings: true)
         ->assertNotChecked("#{$form}-sticky")
         ->click("label[for=\"{$form}-sticky\"]")
         ->click("#topic-{$topic->id}-edit-form button[type=submit]")
@@ -129,7 +131,7 @@ test('pinned is not offered where moderators set the order', function () {
 test('an anonymous topic says so, and saving keeps it anonymous', function () {
     $this->topic->update(['secret' => true]);
 
-    openEditTopicPanel($this->topic)
+    openEditTopicPanel($this->topic, settings: true)
         ->assertSeeIn('[data-test="anonymous-status"]', 'Anonymous.')
         ->assertSeeIn('[data-test="anonymous-status"]', "can't change")
         ->fill("#{$this->form}-title", 'Still anonymous')
@@ -153,7 +155,7 @@ test('an empty title reopens the panel with the error and what was typed', funct
 });
 
 test('cancel closes the panel and puts back what was there', function () {
-    $page = openEditTopicPanel($this->topic)
+    $page = openEditTopicPanel($this->topic, settings: true)
         ->fill("#{$this->form}-title", 'Not wanted')
         ->fill("#{$this->form}-intro", 'Not wanted either')
         ->click("label[for=\"{$this->form}-readonly\"]")
@@ -166,9 +168,78 @@ test('cancel closes the panel and puts back what was there', function () {
         ->wait(0.5)
         ->assertValue("#{$this->form}-title", 'Friday night')
         ->assertValue("#{$this->form}-intro", 'Who is out on Friday?')
-        ->assertNotChecked("#{$this->form}-readonly");
+        ->assertNotChecked("#{$this->form}-readonly")
+        ->assertMissing("#topic-{$this->topic->id}-settings")
+        ->assertAttribute("[data-bs-target=\"#topic-{$this->topic->id}-settings\"]", 'aria-expanded', 'false');
 
     expect($this->topic->fresh()->title)->toBe('Friday night');
+});
+
+test('the settings start folded, even when they are on, and the toggle opens them with the chevron turned', function () {
+    $this->topic->update(['readonly' => true]);
+    $toggle = "[data-bs-target=\"#topic-{$this->topic->id}-settings\"]";
+
+    $page = openEditTopicPanel($this->topic)
+        ->assertSeeIn($toggle, 'Topic settings')
+        ->assertMissing("#topic-{$this->topic->id}-settings")
+        ->assertAttribute($toggle, 'aria-expanded', 'false')
+        ->assertAttributeDoesntContain("{$toggle} svg", 'class', 'rotate-90');
+
+    openSettings($page, "topic-{$this->topic->id}-settings")
+        ->assertAttribute($toggle, 'aria-expanded', 'true')
+        ->assertAttributeContains("{$toggle} svg", 'class', 'rotate-90')
+        ->assertChecked("#{$this->form}-readonly")
+        ->assertNoJavaScriptErrors();
+});
+
+test('read only is saved with the settings folded away again', function () {
+    openEditTopicPanel($this->topic, settings: true)
+        ->click("label[for=\"{$this->form}-readonly\"]")
+        ->click("[data-bs-target=\"#topic-{$this->topic->id}-settings\"]")
+        ->wait(0.4)
+        ->assertMissing("#topic-{$this->topic->id}-settings")
+        ->click("#topic-{$this->topic->id}-edit-form button[type=submit]")
+        ->assertPathIs('/section/'.$this->ordered->id);
+
+    expect($this->topic->fresh()->readonly)->toBe(1);
+});
+
+test('an order the server refuses comes back with the settings open and the error showing', function () {
+    $page = openEditTopicPanel($this->topic, settings: true);
+
+    // past the browser's own min="0" check, to reach the server's
+    $page->script("document.getElementById('{$this->form}-weight').removeAttribute('min')");
+
+    $page->clear("#{$this->form}-weight")
+        ->type("#{$this->form}-weight", '-1')
+        ->click("#topic-{$this->topic->id}-edit-form button[type=submit]")
+        ->assertVisible("#topic-{$this->topic->id}-settings")
+        ->assertVisible("#{$this->form}-weight-error")
+        ->assertAttribute("[data-bs-target=\"#topic-{$this->topic->id}-settings\"]", 'aria-expanded', 'true');
+
+    expect($this->topic->fresh()->weight)->toBe(3);
+});
+
+test('a title error leaves the settings folded, with what was changed in them kept', function () {
+    openEditTopicPanel($this->topic, settings: true)
+        ->click("label[for=\"{$this->form}-readonly\"]")
+        ->clear("#{$this->form}-title")
+        ->click("#topic-{$this->topic->id}-edit-form button[type=submit]")
+        ->assertVisible("#{$this->form}-title-error")
+        ->assertMissing("#topic-{$this->topic->id}-settings")
+        ->assertChecked("#{$this->form}-readonly");
+});
+
+test('the browser opens folded settings to show its own complaint about the order', function () {
+    openEditTopicPanel($this->topic, settings: true)
+        ->clear("#{$this->form}-weight")
+        ->type("#{$this->form}-weight", '-1')
+        ->click("[data-bs-target=\"#topic-{$this->topic->id}-settings\"]")
+        ->wait(0.4)
+        ->assertMissing("#topic-{$this->topic->id}-settings")
+        ->click("#topic-{$this->topic->id}-edit-form button[type=submit]")
+        ->assertVisible("#topic-{$this->topic->id}-settings")
+        ->assertScript("document.getElementById('{$this->form}-weight').validity.rangeUnderflow", true);
 });
 
 test('move puts the topic in the chosen section and says so', function () {
@@ -227,9 +298,10 @@ test('archive asks first, keep it backs out, and archive topic archives it', fun
 });
 
 test('on a phone every part of the panel is reachable', function () {
-    openEditTopicPanel($this->topic, phone: true)
+    openEditTopicPanel($this->topic, phone: true, settings: true)
         ->assertVisible("#{$this->form}-title")
         ->assertVisible("#{$this->form}-intro")
+        ->assertVisible("[data-bs-target=\"#topic-{$this->topic->id}-settings\"]")
         ->assertVisible("label[for=\"{$this->form}-readonly\"]")
         ->assertVisible("#{$this->form}-weight")
         ->assertVisible("#topic-{$this->topic->id}-edit-form button[type=submit]")

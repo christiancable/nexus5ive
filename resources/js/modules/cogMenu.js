@@ -1,3 +1,5 @@
+import { foldSettings } from './settingsFold';
+
 const SELECTORS = {
     COG_MENU: '.cog-menu',
     COG_TOGGLE: '#cog-menu-toggle',
@@ -21,13 +23,15 @@ export const setEditing = (button, editing) => {
 };
 
 /**
- * Cancel in an edit form puts back what the form opened with, intro editors included, and shows the record again.
+ * Cancel in an edit form puts back what the form opened with, intro editors included, folds its settings again,
+ * and shows the record again.
  * The button names its record's cog button: data-edit-cancel="topic-12-tab-edit". A form for something new
  * (New topic, New section) leaves the value empty: Cancel clears it, and its own collapse closes the panel.
  */
 const cancelEditing = (cancelButton) => {
     const form = cancelButton.closest('form');
     form?.reset();
+    foldSettings(form);
     form?.querySelectorAll(SELECTORS.INTRO_EDITOR).forEach((editor) => {
         window.Livewire?.dispatch('intro-editor-revert', { inputId: editor.dataset.introEditor });
     });

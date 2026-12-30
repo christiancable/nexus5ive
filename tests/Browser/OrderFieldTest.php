@@ -19,14 +19,18 @@ beforeEach(function () {
 });
 
 /**
- * Opens one record's edit form on the section page, such as "topic-12" or "section-3".
+ * Opens one record's edit form on the section page, such as "topic-12" or "section-3", with its settings
+ * (where Order is) unfolded.
  */
 function openRecordEditForm(Section $page, string $record): mixed
 {
-    return visit('/section/'.$page->id)
+    $page = visit('/section/'.$page->id)
         ->click('#cog-menu-toggle')
         ->click("#{$record}-tab-edit")
-        ->assertVisible("#{$record}-edit");
+        ->assertVisible("#{$record}-edit")
+        ->wait(0.3);
+
+    return openSettings($page, "{$record}-settings");
 }
 
 test('renaming a topic ordered above 10 keeps its order', function () {

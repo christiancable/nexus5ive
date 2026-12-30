@@ -1,6 +1,7 @@
 {{--
     Editing a topic in place (#704), opened by its cog. Laid out like New topic: the words first, then the
-    settings, switches on one side and Order on the other. Save changes saves those.
+    settings, folded away as in New topic (<x-settings-fold>), switches on one side and Order on the other.
+    Save changes saves those, folded or not.
 
     Under the divider are the bigger changes, each its own form and button, so fixing a typo never moves
     or archives a topic: Move to another section, and Archive (with a confirmation step).
@@ -19,6 +20,7 @@
     $moveError = $editErrors->first($moveName . '.section_id') ?: null;
     $moveDestinations = collect($moderatedSections ?? [])->except($topic->section_id);
     $settings = array_filter(['readonly', $topic->section->allowsPinnedTopics() ? 'sticky' : null]);
+    $settingsFields = array_map(fn (string $field) => $formName . '.' . $field, ['readonly', 'sticky', 'weight']);
 @endphp
 <div class="card border-primary mb-3" data-test="topic-edit-panel">
     <div class="card-header">
@@ -50,10 +52,10 @@
             'error' => $fieldError('intro'),
         ], key($formName . '-intro'))
 
-        <div class="border rounded p-3 mb-3">
+        <x-settings-fold id="{{ $id }}-settings" label="Topic settings" :bag="$editErrors"
+            :fields="$settingsFields">
             <div class="row g-4">
-                <fieldset class="col-md-7">
-                    <legend class="h6 fw-bold mb-3">Topic settings</legend>
+                <div class="col-md-7">
                     @foreach ($settings as $setting)
                         <x-topic-setting :setting="$setting" :name="$formName . '[' . $setting . ']'" :id="$formName . '-' . $setting"
                             :checked="(bool) old($formName . '.' . $setting, $topic->$setting)" />
@@ -68,13 +70,13 @@
                         @endif
                         This was set when the topic started and can't change.
                     </p>
-                </fieldset>
+                </div>
                 <div class="col-md-5">
                     <x-order-input name="{{ $formName }}[weight]" id="{{ $formName }}-weight"
                         :value="old($formName . '.weight', $topic->weight)" :error="$fieldError('weight')" />
                 </div>
             </div>
-        </div>
+        </x-settings-fold>
 
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary">Save changes</button>

@@ -187,7 +187,7 @@ test('a missing introduction comes back with the error beside it and the title k
         ->assertMissing('#new-topic-title.is-invalid');
 });
 
-test('settings chosen before an error come back open and as they were', function () {
+test('settings chosen before a title error come back as they were, folded away', function () {
     openNewTopicPanel($this->ordered)
         ->type('intro', 'Settings then a missing title')
         ->click(SETTINGS_TOGGLE)
@@ -197,11 +197,45 @@ test('settings chosen before an error come back open and as they were', function
         ->type('weight', '7')
         ->press('Start topic')
         ->assertVisible('#new-topic-title.is-invalid')
-        ->assertVisible('#new-topic-settings')
-        ->assertAttributeContains(SETTINGS_TOGGLE.' svg', 'class', 'rotate-90')
+        ->assertMissing('#new-topic-settings')
+        ->assertAttribute(SETTINGS_TOGGLE, 'aria-expanded', 'false')
         ->assertChecked('#new-topic-readonly')
         ->assertChecked('#new-topic-secret')
         ->assertValue('#new-topic-weight', '7');
+});
+
+test('an order the server refuses comes back with the settings open and the error showing', function () {
+    $page = openNewTopicPanel($this->ordered)
+        ->type('title', 'Negative Order')
+        ->type('intro', 'Should not be created')
+        ->click(SETTINGS_TOGGLE)
+        ->wait(0.4);
+
+    // past the browser's own min="0" check, to reach the server's
+    $page->script("document.getElementById('new-topic-weight').removeAttribute('min')");
+
+    $page->clear('weight')
+        ->type('weight', '-1')
+        ->press('Start topic')
+        ->assertVisible('#new-topic-settings')
+        ->assertAttribute(SETTINGS_TOGGLE, 'aria-expanded', 'true')
+        ->assertVisible('#new-topic-weight-error');
+
+    expect(Topic::where('title', 'Negative Order')->exists())->toBeFalse();
+});
+
+test('cancel folds the settings and puts them back', function () {
+    openNewTopicPanel($this->ordered)
+        ->click(SETTINGS_TOGGLE)
+        ->wait(0.4)
+        ->click('label[for="new-topic-readonly"]')
+        ->click('#new-topic button:has-text("Cancel")')
+        ->wait(0.5)
+        ->click('[data-test="new-topic-button"]')
+        ->wait(0.5)
+        ->assertMissing('#new-topic-settings')
+        ->assertAttribute(SETTINGS_TOGGLE, 'aria-expanded', 'false')
+        ->assertNotChecked('#new-topic-readonly');
 });
 
 test('the browser refuses an order below 0', function () {
@@ -280,4 +314,14 @@ test('switches can be turned off again before starting the topic', function () {
     expect($topic->readonly)->toBe(0)
         ->and($topic->secret)->toBe(0)
         ->and($topic->sticky)->toBeFalse();
+});
+
+test('on a phone the settings toggle is easy to tap and opens the settings', function () {
+    openNewTopicPanel($this->ordered, phone: true)
+        ->assertVisible(SETTINGS_TOGGLE)
+        ->assertScript("document.querySelector('[data-bs-target=\"#new-topic-settings\"]').getBoundingClientRect().height >= 44", true)
+        ->click(SETTINGS_TOGGLE)
+        ->assertVisible('#new-topic-readonly')
+        ->assertVisible('#new-topic-weight')
+        ->assertNoJavaScriptErrors();
 });
