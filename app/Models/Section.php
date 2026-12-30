@@ -76,6 +76,16 @@ class Section extends Model
     }
 
     /**
+     * The order a new section inside this one starts with: a step after the last, so it goes at the end.
+     */
+    public function weightForNewSection(): int
+    {
+        $last = $this->sections->max('weight');
+
+        return $last === null ? 0 : (int) $last + 10;
+    }
+
+    /**
      * @return Collection - all descendant sections
      */
     public function allChildSections(): Collection

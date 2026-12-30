@@ -114,7 +114,7 @@ class AdminModerationTest extends TestCase
     public function an_admin_can_create_a_sub_section_in_a_section_they_do_not_moderate(): void
     {
         $this->actingAs($this->admin)
-            ->post(route('section.store'), ['parent_id' => $this->section->id, 'title' => 'Made by an admin'])
+            ->post(route('section.store'), ['parent_id' => $this->section->id, 'title' => 'Made by an admin', 'moderator' => $this->admin->username, 'weight' => 0])
             ->assertRedirect();
 
         $this->assertDatabaseHas('sections', ['parent_id' => $this->section->id, 'title' => 'Made by an admin']);
@@ -124,7 +124,7 @@ class AdminModerationTest extends TestCase
     public function a_member_cannot_create_a_sub_section_in_someone_elses_section(): void
     {
         $this->actingAs($this->member)
-            ->post(route('section.store'), ['parent_id' => $this->section->id, 'title' => 'Not allowed'])
+            ->post(route('section.store'), ['parent_id' => $this->section->id, 'title' => 'Not allowed', 'moderator' => $this->member->username, 'weight' => 0])
             ->assertForbidden();
     }
 

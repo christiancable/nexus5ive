@@ -5,8 +5,15 @@ namespace App\Http\Requests\Nexus;
 use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Creating a section (#708) from the New section panel: the section editor's fields, for a section that
+ * doesn't exist yet. Whoever moderates the section it goes in creates it, and chooses its moderator
+ * (themselves to begin with) and its order, as they would when editing it.
+ */
 class StoreSection extends FormRequest
 {
+    use SectionFields;
+
     /**
      * The key to be used for the view error bag.
      *
@@ -14,9 +21,6 @@ class StoreSection extends FormRequest
      */
     protected $errorBag = 'sectionCreate';
 
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         $parentSection = Section::find($this->input('parent_id'));
@@ -26,20 +30,25 @@ class StoreSection extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'parent_id' => 'required|numeric|exists:sections,id',
-            'title' => 'required',
+            'parent_id' => 'required|integer|exists:sections,id',
+            ...$this->sectionFieldRules(fn (string $name) => $name, withModerator: true, withOrder: true),
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
-            'title.required' => 'Section title required',
+            'parent_id.required' => 'Choose the section to add it to.',
+            'parent_id.exists' => 'That section no longer exists.',
+            ...$this->sectionFieldMessages(fn (string $name) => $name),
         ];
     }
 }

@@ -266,6 +266,15 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * The id of the member with this username and a verified email, or null if there is none.
+     * Who may moderate a section is checked this way when it is created or edited.
+     */
+    public static function idOfVerifiedMember(string $username): ?int
+    {
+        return static::verified()->where('username', $username)->value('id');
+    }
+
+    /**
      * exclude unverified users
      */
     public function scopeVerified(Builder $query): Builder

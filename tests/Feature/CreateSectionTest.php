@@ -13,7 +13,7 @@ class CreateSectionTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function moderatorCanCreateNewSubsection(): void
+    public function moderator_can_create_new_subsection(): void
     {
         /*
         GIVEN we have
@@ -40,7 +40,7 @@ class CreateSectionTest extends TestCase
             ->make();
 
         $this->actingAs($moderator);
-        $response = $this->post('/section', $newSection->toArray());
+        $response = $this->post('/section', [...$newSection->toArray(), 'moderator' => $moderator->username, 'weight' => 0]);
 
         /*
         THEN
@@ -56,7 +56,7 @@ class CreateSectionTest extends TestCase
     }
 
     #[Test]
-    public function userCannotCreateSubsection(): void
+    public function user_cannot_create_subsection(): void
     {
         /*
         GIVEN we have
@@ -94,7 +94,7 @@ class CreateSectionTest extends TestCase
     }
 
     #[Test]
-    public function moderatorCannotCreateInvalidSubsection(): void
+    public function moderator_cannot_create_invalid_subsection(): void
     {
         /*
         GIVEN we have
