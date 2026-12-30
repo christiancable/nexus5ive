@@ -49,7 +49,7 @@ function openNewTopicPanel(Section $section, bool $phone = false): mixed
 
 const SETTINGS_TOGGLE = '[data-bs-target="#new-topic-settings"]';
 
-test('the panel starts closed and the button opens it with the title focused', function () {
+test('the panel starts closed and the full-width button opens it in its place with the title focused', function () {
     visit(action([SectionController::class, 'show'], ['section' => $this->ordered]))
         ->assertMissing('[data-test="new-topic-form"]')
         ->assertAttribute('[data-test="new-topic-button"]', 'aria-expanded', 'false')
@@ -57,20 +57,26 @@ test('the panel starts closed and the button opens it with the title focused', f
         ->assertVisible('[data-test="new-topic-form"]')
         ->assertSeeIn('[data-test="new-topic-form"]', 'New topic in '.$this->ordered->title)
         ->assertAttribute('[data-test="new-topic-button"]', 'aria-expanded', 'true')
+        ->assertMissing('[data-test="new-topic-button"]')
         ->assertFocused('#new-topic-title')
         ->assertNoJavaScriptErrors();
 });
 
-test('the close button closes the panel', function () {
+test('the close button closes the panel and brings the button back', function () {
     openNewTopicPanel($this->ordered)
         ->click('#new-topic .btn-close')
-        ->assertMissing('[data-test="new-topic-form"]');
+        ->assertMissing('[data-test="new-topic-form"]')
+        ->assertVisible('[data-test="new-topic-button"]');
 });
 
-test('cancel closes the panel', function () {
+test('cancel closes the panel and clears what was typed', function () {
     openNewTopicPanel($this->ordered)
+        ->fill('#new-topic-title', 'Not wanted')
         ->click('#new-topic button:has-text("Cancel")')
-        ->assertMissing('[data-test="new-topic-form"]');
+        ->assertMissing('[data-test="new-topic-form"]')
+        ->click('[data-test="new-topic-button"]')
+        ->wait(0.5)
+        ->assertValue('#new-topic-title', '');
 });
 
 test('topic settings start folded and open with the chevron turned', function () {

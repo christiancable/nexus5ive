@@ -4,7 +4,6 @@ namespace App\Http\Requests\Nexus;
 
 use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * Saving the section editor (#709), the same panel wherever it opens: the section's own heading or its row
@@ -17,6 +16,7 @@ use Illuminate\Validation\Rule;
 class UpdateSection extends FormRequest
 {
     use InlineEditForm;
+    use SectionFields;
 
     public function authorize(): bool
     {
@@ -31,25 +31,11 @@ class UpdateSection extends FormRequest
         /** @var Section $section */
         $section = $this->editedRecord();
 
-        $rules = [
-            $this->field('title') => 'required|string|max:255',
-            $this->field('intro') => 'nullable|string',
-            $this->field('allow_user_topics') => 'nullable|boolean',
-        ];
-
-        if ($this->user()->can('changeModerator', $section)) {
-            $rules[$this->field('moderator')] = [
-                'required',
-                'string',
-                Rule::exists('users', 'username')->whereNotNull('email_verified_at')->whereNull('deleted_at'),
-            ];
-        }
-
-        if ($this->user()->can('reorder', $section)) {
-            $rules[$this->field('weight')] = 'required|integer|min:0';
-        }
-
-        return $rules;
+        return $this->sectionFieldRules(
+            $this->field(...),
+            withModerator: $this->user()->can('changeModerator', $section),
+            withOrder: $this->user()->can('reorder', $section),
+        );
     }
 
     /**
@@ -57,14 +43,7 @@ class UpdateSection extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            $this->field('title').'.required' => 'Give the section a title.',
-            $this->field('moderator').'.required' => 'Choose who moderates this section.',
-            $this->field('moderator').'.exists' => 'Choose an existing member with a verified email address.',
-            $this->field('weight').'.required' => 'Give the section an order: 0 or more.',
-            $this->field('weight').'.integer' => 'Order must be a whole number.',
-            $this->field('weight').'.min' => 'Order can\'t be below 0.',
-        ];
+        return $this->sectionFieldMessages($this->field(...));
     }
 
     protected function routeParameter(): string

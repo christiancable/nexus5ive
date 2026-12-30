@@ -20,20 +20,22 @@ use Illuminate\Http\Request;
 class SectionController extends Controller
 {
     /**
-     * Store a newly created resource in storage.
+     * Creates a section inside another, from the New section panel (#708), and opens it.
      */
     public function store(StoreSection $request): RedirectResponse
     {
+        $fields = $request->validated();
+
         $section = Section::create([
-            'user_id' => $request->user()->id,
-            'parent_id' => request('parent_id'),
-            'title' => request('title'),
-            'intro' => request('intro'),
+            'parent_id' => (int) $fields['parent_id'],
+            'title' => $fields['title'],
+            'intro' => $fields['intro'] ?? null,
+            'allow_user_topics' => (bool) ($fields['allow_user_topics'] ?? false),
+            'user_id' => User::idOfVerifiedMember($fields['moderator']),
+            'weight' => (int) $fields['weight'],
         ]);
 
-        $redirect = route('section.show', ['section' => $section->id]);
-
-        return redirect($redirect);
+        return redirect()->route('section.show', ['section' => $section->id]);
     }
 
     /**
@@ -101,7 +103,7 @@ class SectionController extends Controller
         ]);
 
         if (array_key_exists('moderator', $fields)) {
-            $section->user_id = User::verified()->where('username', $fields['moderator'])->value('id');
+            $section->user_id = User::idOfVerifiedMember($fields['moderator']);
         }
 
         if (array_key_exists('weight', $fields)) {

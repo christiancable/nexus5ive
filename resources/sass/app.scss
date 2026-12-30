@@ -5,6 +5,7 @@
 @use '_images' as *;
 @use '_spoiler' as *;
 @use '_blockquote' as *;
+@use '_add_bars' as *;
 
 // Step 1: Import Bootstrap's functions and variables FIRST
 @import "bootstrap/scss/functions";

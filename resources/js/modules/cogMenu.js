@@ -22,7 +22,8 @@ export const setEditing = (button, editing) => {
 
 /**
  * Cancel in an edit form puts back what the form opened with, intro editors included, and shows the record again.
- * The button names its record's cog button: data-edit-cancel="topic-12-tab-edit".
+ * The button names its record's cog button: data-edit-cancel="topic-12-tab-edit". A form for something new
+ * (New topic, New section) leaves the value empty: Cancel clears it, and its own collapse closes the panel.
  */
 const cancelEditing = (cancelButton) => {
     const form = cancelButton.closest('form');

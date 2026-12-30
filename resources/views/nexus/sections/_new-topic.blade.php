@@ -1,5 +1,6 @@
 {{--
-    Starting a topic: the "New topic" button in the section's heading row opens this panel above the topics.
+    Starting a topic: a full-width "Start new topic" button above the topics opens this panel in its place.
+    The button steps aside while the panel is open (confirmToggles.js); "Add new section" (#708) looks the same.
     Moderators also get the topic settings, folded away: switches on one side, Order on the other.
     The panel (and the settings, if they were used) open by themselves when the form comes back with errors.
 
@@ -14,6 +15,11 @@
     // Pinned is only offered where pinning exists: sections where members start topics (Section::allowsPinnedTopics())
     $settings = array_filter(['readonly', $section->allowsPinnedTopics() ? 'sticky' : null, 'secret']);
 @endphp
+<button type="button" @class(['btn btn-outline-primary btn-add-bar w-100 py-3 mb-4', 'd-none' => $open]) data-confirm-toggle
+    data-bs-toggle="collapse" data-bs-target="#new-topic" aria-expanded="{{ $open ? 'true' : 'false' }}" aria-controls="new-topic"
+    data-test="new-topic-button">
+    <x-heroicon-s-pencil-square class="icon_mini me-1" aria-hidden="true" />Start new topic
+</button>
 <div @class(['collapse', 'show' => $open]) id="new-topic">
     <form action="{{ route('topic.store') }}" method="POST" class="card border-primary mb-4" data-test="new-topic-form">
         @csrf
@@ -27,7 +33,7 @@
         <div class="card-body">
             <div class="mb-3">
                 <label class="form-label fw-semibold" for="new-topic-title">Title</label>
-                <input type="text" name="title" id="new-topic-title" value="{{ old('title') }}"
+                <input type="text" name="title" id="new-topic-title" value="{{ old('title') }}" data-autofocus
                     @class(['form-control', 'is-invalid' => $createErrors->has('title')])
                     @if ($createErrors->has('title')) aria-describedby="new-topic-title-error" @endif>
                 @if ($createErrors->has('title'))
@@ -71,16 +77,8 @@
 
             <div class="d-flex flex-wrap gap-2">
                 <button type="submit" class="btn btn-primary">Start topic</button>
-                <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#new-topic">Cancel</button>
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#new-topic" data-edit-cancel>Cancel</button>
             </div>
         </div>
     </form>
 </div>
-
-<script>
-document.getElementById('new-topic').addEventListener('shown.bs.collapse', function (event) {
-    if (event.target === this) {
-        document.getElementById('new-topic-title').focus();
-    }
-});
-</script>
