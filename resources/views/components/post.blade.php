@@ -17,7 +17,7 @@
             
             @if($preview != true)
             <div>
-                <a href="{{ action('App\Http\Controllers\Nexus\PostController@report', ['post' => $id]) }}"><x-heroicon-s-flag class="icon_mini" /></a>
+                <a href="{{ action('App\Http\Controllers\Nexus\PostController@report', ['post' => $id]) }}" data-test="report-post-{{ $id }}" title="Report post"><x-heroicon-s-flag class="icon_mini" /></a>
             </div>
             @endif
         </div>

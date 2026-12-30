@@ -8,6 +8,7 @@ use App\Helpers\BreadcrumbHelper;
 use App\Helpers\FlashHelper;
 use App\Helpers\TopicHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Nexus\MoveSection;
 use App\Http\Requests\Nexus\StoreSection;
 use App\Http\Requests\Nexus\UpdateSection;
 use App\Models\Section;
@@ -19,20 +20,22 @@ use Illuminate\Http\Request;
 class SectionController extends Controller
 {
     /**
-     * Store a newly created resource in storage.
+     * Creates a section inside another, from the New section panel (#708), and opens it.
      */
     public function store(StoreSection $request): RedirectResponse
     {
+        $fields = $request->validated();
+
         $section = Section::create([
-            'user_id' => $request->user()->id,
-            'parent_id' => request('parent_id'),
-            'title' => request('title'),
-            'intro' => request('intro'),
+            'parent_id' => (int) $fields['parent_id'],
+            'title' => $fields['title'],
+            'intro' => $fields['intro'] ?? null,
+            'allow_user_topics' => (bool) ($fields['allow_user_topics'] ?? false),
+            'user_id' => User::idOfVerifiedMember($fields['moderator']),
+            'weight' => (int) $fields['weight'],
         ]);
 
-        $redirect = route('section.show', ['section' => $section->id]);
-
-        return redirect($redirect);
+        return redirect()->route('section.show', ['section' => $section->id]);
     }
 
     /**
@@ -86,42 +89,43 @@ class SectionController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Saves the section editor. The moderator and order only come through for someone allowed to change them
+     * (see UpdateSection); moving has its own action.
      */
     public function update(UpdateSection $request, Section $section): RedirectResponse
     {
         $fields = $request->fields();
-        $updatedSectionDetails = [
-            'id' => $section->id,
-            'intro' => $fields['intro'] ?? null,
-            'parent_id' => $fields['parent_id'] ?? null,
+
+        $section->fill([
             'title' => $fields['title'],
-            'user_id' => $fields['user_id'],
-            'weight' => $fields['weight'] ?? null,
+            'intro' => $fields['intro'] ?? null,
             'allow_user_topics' => (bool) ($fields['allow_user_topics'] ?? false),
-        ];
+        ]);
 
-        // do not set parent for home section
-        if ($section->is_home) {
-            $updatedSectionDetails['parent_id'] = null;
+        if (array_key_exists('moderator', $fields)) {
+            $section->user_id = User::idOfVerifiedMember($fields['moderator']);
         }
 
-        if ($updatedSectionDetails['parent_id'] == $section->parent_id) {
-            $destinationSection = $section->parent;
-        } else {
-            $destinationSection = Section::findOrFail($updatedSectionDetails['parent_id']);
+        if (array_key_exists('weight', $fields)) {
+            $section->weight = (int) $fields['weight'];
         }
 
-        if ($updatedSectionDetails['parent_id'] != $section->parent_id) {
-            // can the user move the section?
-            if ($request->user()->cannot('move', [$section, $destinationSection])) {
-                abort(403);
-            }
-        }
-
-        $section->update($updatedSectionDetails);
+        $section->save();
 
         return redirect()->route('section.show', ['section' => $section->id]);
+    }
+
+    /**
+     * Moves a section, and everything inside it, into another section.
+     */
+    public function move(MoveSection $request, Section $section): RedirectResponse
+    {
+        $from = $section->parent;
+        $section->update(['parent_id' => (int) $request->fields()['parent_id']]);
+
+        FlashHelper::showAlert("Moved **{$section->title}** here from **{$from?->title}**.", 'success');
+
+        return redirect()->route('section.show', ['section' => $section->parent_id]);
     }
 
     /**

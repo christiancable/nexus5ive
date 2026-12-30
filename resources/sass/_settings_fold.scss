@@ -1,0 +1,8 @@
+// The toggle that folds a panel's settings away (<x-settings-fold>, #726): a link-style button, tall enough
+// to be an easy target on a phone, with its chevron and words centred in that height.
+// Pure CSS, so every theme, external ones included (through additional.scss), gets it.
+.btn.settings-fold-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

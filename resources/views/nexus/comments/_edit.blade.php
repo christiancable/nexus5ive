@@ -2,7 +2,7 @@
     <td>
         <strong><x-profile-link :user="$comment->author" /></strong>
     </td>
-    <td class="break-long-words comment">    
+    <td class="text-break comment">    
         @if ($comment->read === true)
         {{$comment->text}}
         @else 
@@ -16,8 +16,8 @@
             >
         @csrf
         @method('DELETE')
-            <x-ui.button variant="danger" type="submit" class="position-end">
-                <x-heroicon-s-trash class="icon_mini mr-1" aria-hidden="true" />Delete
+            <x-ui.button variant="danger" type="submit">
+                <x-heroicon-s-trash class="icon_mini" aria-hidden="true" />Delete
             </x-ui.button>
         </form>
     </td>

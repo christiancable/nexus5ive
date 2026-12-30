@@ -8,6 +8,7 @@ use App\Helpers\FlashHelper;
 use App\Helpers\ViewHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Nexus\DestroyTopic;
+use App\Http\Requests\Nexus\MoveTopic;
 use App\Http\Requests\Nexus\StoreTopic;
 use App\Http\Requests\Nexus\SubscribeTopic;
 use App\Http\Requests\Nexus\UpdateTopic;
@@ -26,19 +27,27 @@ class TopicController extends Controller
      */
     public function store(StoreTopic $request): RedirectResponse
     {
-        $topic = Topic::create($request->validated());
+        // the topic, un-sticking the others when it's pinned, and a member's first post happen together, or not at all
+        $topic = DB::transaction(function () use ($request): Topic {
+            $topic = Topic::create($request->validated());
 
-        // If the user is not the section moderator, create an initial post
-        $section = Section::findOrFail($topic->section_id);
-        if (! $request->user()->canModerate($section)) {
-            Post::create([
-                'title' => $topic->title,
-                'text' => $topic->intro,
-                'time' => now(),
-                'user_id' => $request->user()->id,
-                'topic_id' => $topic->id,
-            ]);
-        }
+            if ($topic->sticky) {
+                $topic->unstickOtherTopicsInSection();
+            }
+
+            // If the user is not the section moderator, create an initial post
+            if (! $request->user()->canModerate($topic->section)) {
+                Post::create([
+                    'title' => $topic->title,
+                    'text' => $topic->intro,
+                    'time' => now(),
+                    'user_id' => $request->user()->id,
+                    'topic_id' => $topic->id,
+                ]);
+            }
+
+            return $topic;
+        });
 
         return redirect()->route('section.show', ['section' => $topic->section_id]);
     }
@@ -103,14 +112,6 @@ class TopicController extends Controller
     {
         $topicDetails = $request->fields();
 
-        // if the user is moving the topic then we need futher authorization
-        if ($topic->section_id !== (int) $topicDetails['section_id']) {
-            $destinationSection = Section::findOrFail($topicDetails['section_id']);
-            if ($request->user()->cannot('move', [$topic, $destinationSection])) {
-                abort(403);
-            }
-        }
-
         // saving the topic and un-sticking the others happen together, or not at all
         DB::transaction(function () use ($topic, $topicDetails): void {
             $topic->update($topicDetails);
@@ -119,6 +120,19 @@ class TopicController extends Controller
                 $topic->unstickOtherTopicsInSection();
             }
         });
+
+        return redirect()->route('section.show', ['section' => $topic->section_id]);
+    }
+
+    /**
+     * Move the topic to another section, and show it there.
+     */
+    public function move(MoveTopic $request, Topic $topic): RedirectResponse
+    {
+        $from = $topic->section;
+        $topic->update(['section_id' => $request->fields()['section_id']]);
+
+        FlashHelper::showAlert("Moved **{$topic->title}** here from **{$from->title}**.", 'success');
 
         return redirect()->route('section.show', ['section' => $topic->section_id]);
     }

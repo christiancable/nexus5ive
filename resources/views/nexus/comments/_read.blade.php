@@ -3,7 +3,7 @@
         <x-profile-link :user="$comment->author" />
     </strong>
 </td>
-<td class="break-long-words comment">    
+<td class="text-break comment">    
     {{$comment->text}}
 </td>
 </tr>

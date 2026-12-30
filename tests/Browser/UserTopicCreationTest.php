@@ -29,34 +29,41 @@ test('section edit form has allow user topics checkbox', function () {
 
     $page->script("document.querySelector('#section-heading-{$this->section->id}-edit').classList.add('show', 'active');");
 
-    $page->assertPresent('#allow_user_topics_'.$this->section->id)
-        ->assertSee('Allow all users to create topics');
+    openSettings($page, "section-heading-{$this->section->id}-settings")
+        ->assertPresent('#section'.$this->section->id.'-allow_user_topics')
+        ->assertSee('Members can start topics');
 });
 
 test('moderator sees all topic options', function () {
     actingAs($this->moderator);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->click('[data-bs-target="#addTopicForm"]')
-        ->assertVisible('input#secret[type="checkbox"]')
-        ->assertVisible('input#readonly[type="checkbox"]')
-        ->assertVisible('select[name="weight"]');
+        ->click('[data-test="new-topic-button"]')
+        ->assertVisible('#new-topic-title')
+        ->click('Topic settings')
+        ->assertVisible('input#new-topic-readonly[type="checkbox"]')
+        ->assertMissing('input#new-topic-sticky')
+        ->assertVisible('input#new-topic-secret[type="checkbox"]')
+        ->assertVisible('input#new-topic-weight[type="number"]')
+        ->assertSee('Only moderators can post. Use this to close a topic.');
 });
 
-test('normal user does not see add topic when disabled', function () {
+test('normal user does not see new topic when disabled', function () {
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->assertDontSee('Add New Topic');
+        ->assertMissing('[data-test="new-topic-button"]')
+        ->assertMissing('[data-test="new-topic-form"]');
 });
 
-test('normal user sees add topic when enabled', function () {
+test('normal user sees new topic when enabled', function () {
     $this->section->update(['allow_user_topics' => true]);
 
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->assertSee('Add New Topic');
+        ->assertVisible('[data-test="new-topic-button"]')
+        ->assertDontSee('Add New Topic');
 });
 
 test('normal user does not see moderator only options', function () {
@@ -65,10 +72,13 @@ test('normal user does not see moderator only options', function () {
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->click('[data-bs-target="#addTopicForm"]')
-        ->assertMissing('input[name="secret"][type="checkbox"]')
-        ->assertMissing('input[name="readonly"][type="checkbox"]')
-        ->assertMissing('select[name="weight"]');
+        ->click('[data-test="new-topic-button"]')
+        ->assertVisible('#new-topic-title')
+        ->assertDontSee('Topic settings')
+        ->assertMissing('input[name="secret"]')
+        ->assertMissing('input[name="readonly"]')
+        ->assertMissing('input[name="sticky"]')
+        ->assertMissing('input[name="weight"]');
 });
 
 test('normal user can create topic', function () {
@@ -77,10 +87,10 @@ test('normal user can create topic', function () {
     actingAs($this->normalUser);
 
     visit(action([SectionController::class, 'show'], ['section' => $this->section]))
-        ->click('[data-bs-target="#addTopicForm"]')
+        ->click('[data-test="new-topic-button"]')
         ->type('title', 'My New Topic')
         ->type('intro', 'This is my topic introduction')
-        ->press('Add Topic')
+        ->press('Start topic')
         ->assertSee('My New Topic');
 
     $topic = Topic::where('title', 'My New Topic')->first();

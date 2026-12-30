@@ -1,7 +1,7 @@
 @if ($errors->userUpdate->any())
     @include('nexus.forms._errors', ['errors' => $errors->userUpdate->all()])
 @endif
-<form action="{{ route('users.update', $user->username) }}" method="POST" class="form">
+<form action="{{ route('users.update', $user->username) }}" method="POST">
     @csrf
     @method('PATCH')
 
@@ -108,7 +108,7 @@
 
     <div class="btn-group">
         <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            Choose Section <span class="caret"></span>
+            Choose Section
         </button>
         <div class="dropdown-menu">
             @foreach ($user->sections as $section)

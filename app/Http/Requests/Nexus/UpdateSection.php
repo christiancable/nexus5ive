@@ -4,60 +4,46 @@ namespace App\Http\Requests\Nexus;
 
 use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 
+/**
+ * Saving the section editor (#709), the same panel wherever it opens: the section's own heading or its row
+ * in the parent section.
+ *
+ * Anyone who can update the section edits its words and whether members can start topics. The moderator
+ * and the order are decided from above, by whoever moderates the parent, so those fields are only read
+ * from someone allowed to change them. Moving and archiving have their own forms.
+ */
 class UpdateSection extends FormRequest
 {
     use InlineEditForm;
+    use SectionFields;
 
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        $section = $this->route('section');
-
-        return $section instanceof Section && $this->user()->can('update', $section);
+        return $this->user()->can('update', $this->editedRecord());
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
-        $rules = [
-            $this->field('title') => 'required',
-            $this->field('user_id') => 'required|numeric',
-            $this->field('intro') => 'nullable',
-            $this->field('parent_id') => 'numeric|nullable',
-            $this->field('weight') => 'numeric|nullable',
-            $this->field('allow_user_topics') => 'nullable',
-        ];
-
         /** @var Section $section */
         $section = $this->editedRecord();
-        if (! $section->is_home) {
-            // a section cannot be moved inside itself or one of its own sub sections
-            $descendantsIDs = Arr::flatten($section->allChildSections()->pluck('id')->toArray());
 
-            $rules[$this->field('parent_id')] = [
-                'required',
-                'numeric',
-                'exists:sections,id',
-                Rule::notIn($descendantsIDs),
-                Rule::notIn([$section->id]),
-            ];
-        }
-
-        return $rules;
+        return $this->sectionFieldRules(
+            $this->field(...),
+            withModerator: $this->user()->can('changeModerator', $section),
+            withOrder: $this->user()->can('reorder', $section),
+        );
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
-        return [
-            $this->field('title').'.required' => 'Section Title is required',
-        ];
+        return $this->sectionFieldMessages($this->field(...));
     }
 
     protected function routeParameter(): string

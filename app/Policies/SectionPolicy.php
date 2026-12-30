@@ -46,6 +46,24 @@ class SectionPolicy
     }
 
     /**
+     * Who looks after a section is decided from above it: by whoever moderates its parent.
+     * The home section has no parent, so only an admin can change its moderator.
+     */
+    public function changeModerator(User $user, Section $section): bool
+    {
+        return $section->parent !== null ? $user->canModerate($section->parent) : $user->isAdmin();
+    }
+
+    /**
+     * A section's order is its place among its parent's sections, so whoever moderates the parent sets it.
+     * The home section has nothing to sit among.
+     */
+    public function reorder(User $user, Section $section): bool
+    {
+        return $section->parent !== null && $user->canModerate($section->parent);
+    }
+
+    /**
      * can a user move the section into the destinationSection
      *   - only if the user moderates the sections parent and the destination section
      *

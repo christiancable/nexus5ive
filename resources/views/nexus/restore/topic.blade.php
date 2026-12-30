@@ -8,7 +8,7 @@
     <p class="card-text small text-muted">Removed: {{ $topic->deleted_at->diffForHumans() }}</p>
 
     @if ($destinationSections->count() != 0)
-    <form action="{{ route('archive.topic', $topic->id) }}" method="POST" class="form">
+    <form action="{{ route('archive.topic', $topic->id) }}" method="POST">
         @csrf
         <div class="row align-items-center justify-content-end">
             <div class="col-auto my-1">

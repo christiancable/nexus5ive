@@ -76,6 +76,16 @@ class Section extends Model
     }
 
     /**
+     * The order a new section inside this one starts with: a step after the last, so it goes at the end.
+     */
+    public function weightForNewSection(): int
+    {
+        $last = $this->sections->max('weight');
+
+        return $last === null ? 0 : (int) $last + 10;
+    }
+
+    /**
      * @return Collection - all descendant sections
      */
     public function allChildSections(): Collection
@@ -112,15 +122,27 @@ class Section extends Model
         return $this->parent_id === null;
     }
 
+    /**
+     * Whether topics here can be pinned to the top. Only sections where members start topics allow it:
+     * they list topics by latest post, with pinned ones first. Elsewhere moderators set the order, and nothing is pinned.
+     */
+    public function allowsPinnedTopics(): bool
+    {
+        return (bool) $this->allow_user_topics;
+    }
+
     // topics
     /**
+     * Each topic comes back already knowing its section (chaperone), so per-topic rules such as
+     * Topic::isPinned() don't query the section again.
+     *
      * @return HasMany<Topic, $this>
      */
     public function topics(): HasMany
     {
-        $query = $this->hasMany(Topic::class);
+        $query = $this->hasMany(Topic::class)->chaperone('section');
 
-        if ($this->allow_user_topics) {
+        if ($this->allowsPinnedTopics()) {
             // Sticky topics appear first, then order by most recent post time
             // Use COALESCE to fall back to topic created_at when no posts exist
             $query->orderByDesc('sticky');

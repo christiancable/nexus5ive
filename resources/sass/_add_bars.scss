@@ -1,0 +1,45 @@
+// The full-width bars that add something to a section, "Start new topic" and "Add new section" (#708):
+// an outline button drawn with long dashes in a faded primary colour, so it reads as a space to fill rather than
+// a thing already there. The dashes go full strength when it is pointed at or tabbed to.
+//
+// The dashes are drawn as backgrounds rather than with border-style: dashed, so the dash and gap are the same in
+// every browser. The border stays, transparent, to keep the button's size.
+// Pure CSS, so every theme, external ones included (through additional.scss), gets the same look; the colour
+// comes from the theme's own button variables.
+//
+// .btn.btn-add-bar outranks Bootstrap's .btn rules, which are loaded after this partial.
+.btn.btn-add-bar {
+  --add-bar-dash: 10px;
+  --add-bar-gap: 6px;
+  --add-bar-width: 2px;
+  --add-bar-colour: var(--bs-btn-border-color);
+
+  border-color: transparent;
+  border-width: var(--add-bar-width);
+  background-image:
+    repeating-linear-gradient(90deg, var(--add-bar-colour) 0 var(--add-bar-dash), transparent var(--add-bar-dash) calc(var(--add-bar-dash) + var(--add-bar-gap))),
+    repeating-linear-gradient(90deg, var(--add-bar-colour) 0 var(--add-bar-dash), transparent var(--add-bar-dash) calc(var(--add-bar-dash) + var(--add-bar-gap))),
+    repeating-linear-gradient(180deg, var(--add-bar-colour) 0 var(--add-bar-dash), transparent var(--add-bar-dash) calc(var(--add-bar-dash) + var(--add-bar-gap))),
+    repeating-linear-gradient(180deg, var(--add-bar-colour) 0 var(--add-bar-dash), transparent var(--add-bar-dash) calc(var(--add-bar-dash) + var(--add-bar-gap)));
+  background-size: 100% var(--add-bar-width), 100% var(--add-bar-width), var(--add-bar-width) 100%, var(--add-bar-width) 100%;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+
+  // pointed at or tabbed to: the dashes go full strength over a faint tint, rather than the theme's solid fill
+  &:hover,
+  &:focus-visible,
+  &:active {
+    --add-bar-colour: var(--bs-btn-border-color);
+    color: var(--bs-btn-color);
+    background-color: rgba(var(--bs-primary-rgb), 0.08);
+    border-color: transparent;
+  }
+}
+
+// faded to 40% where the browser can mix colours; elsewhere the dashes are simply full strength
+@supports (color: color-mix(in srgb, red 40%, transparent)) {
+  .btn.btn-add-bar:not(:hover):not(:focus-visible) {
+    --add-bar-colour: color-mix(in srgb, var(--bs-btn-border-color) 40%, transparent);
+  }
+}

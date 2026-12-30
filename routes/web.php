@@ -33,12 +33,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/home', [SectionController::class, 'index']);
     Route::get('leap', [SectionController::class, 'leap'])->name('leap');
     Route::get('/section/latest', [SectionController::class, 'latest'])->name('latest');
+    Route::patch('section/{section}/move', [SectionController::class, 'move'])->name('section.move');
     Route::resource('section', SectionController::class);
 
     /* Topics */
     Route::delete('topic/{topic}', [TopicController::class, 'destroy']);
     Route::post('/topic/{topic}/subscribe', [TopicController::class, 'updateSubscription'])
         ->name('topic.updateSubscription');
+    Route::patch('topic/{topic}/move', [TopicController::class, 'move'])->name('topic.move');
     Route::resource('topic', TopicController::class);
 
     /* Users */
@@ -54,7 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('posts/{post}/report', [PostController::class, 'report'])->name('report');
 
     /* moderation and reporting - all users can report */
-    Route::post('report/{type}/{id}', [ReportController::class, 'store']);
+    Route::post('report/{type}/{id}', [ReportController::class, 'store'])->name('report.store');
 
     /* messages */
     Route::get('chat/{user?}', [ChatController::class, 'index'])->name('chat.index');

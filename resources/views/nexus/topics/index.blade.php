@@ -26,7 +26,7 @@
     </div>
 
     <div class="container">
-        <div class="content">
+        <div>
             <?php
             $postsChunk = $posts->simplePaginate(config('nexus.pagination'));
             Auth::user()->removeMentions($postsChunk->items());
