@@ -12,7 +12,7 @@
     <div class="container">
         <x-heading heading="Latest Posts" lead="The freshest posts from across {{ config('nexus.name') }}">
             <x-slot:icon>
-                <x-heroicon-s-bolt class="icon_large mr-1" aria-hidden="true" />
+                <x-heroicon-s-bolt class="icon_large me-1" aria-hidden="true" />
             </x-slot>
         </x-heading>
 

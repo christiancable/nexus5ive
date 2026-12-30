@@ -1,7 +1,7 @@
 <span>
 
     <div class="container">
-        <div class="content">
+        <div>
             Current BBS Mode is
             <strong>{{ $currentMode->name }}</strong>.{{ $currentMode->override ? ' This overrides any user selected theme' : '' }}
             <hr />
@@ -9,7 +9,7 @@
     </div>
 
     <div class="container">
-        <div class="content">
+        <div>
             <span>
                 <div class="mb-3">
                     <label>Mode</label>

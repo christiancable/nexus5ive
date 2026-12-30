@@ -1,5 +1,5 @@
 <div id="top-toolbar" class="border-bottom mb-3">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary navbar-transparent">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
 
             <a class="navbar-brand" {!! App\Helpers\GoogleAnalyticsHelper::onClickEvent('TopNavigation', 'Home') !!} href="/">
